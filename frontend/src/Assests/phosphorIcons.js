@@ -1,0 +1,82 @@
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaTwitter,
+  FaYoutube,
+} from "react-icons/fa";
+
+export {
+  AiFillHeart,
+  AiFillStar,
+  AiOutlineArrowRight,
+  AiOutlineCamera,
+  AiOutlineDelete,
+  AiOutlineEye,
+  AiOutlineEyeInvisible,
+  AiOutlineFolderAdd,
+  AiOutlineGift,
+  AiOutlineHeart,
+  AiOutlineLogin,
+  AiOutlineMessage,
+  AiOutlineMoneyCollect,
+  AiOutlinePlusCircle,
+  AiOutlineSearch,
+  AiOutlineSend,
+  AiOutlineSetting,
+  AiOutlineShoppingCart,
+  AiOutlineStar,
+} from "react-icons/ai";
+
+export {
+  BsCartPlus,
+  BsFillBagFill,
+  BsHandbag,
+  BsPencil,
+  BsStarHalf,
+} from "react-icons/bs";
+
+export { BiMessageSquareDetail, BiMenuAltLeft } from "react-icons/bi";
+
+export { CiMoneyBill, CiSettings } from "react-icons/ci";
+
+export { FiPackage, FiShoppingBag } from "react-icons/fi";
+
+export { GrWorkshop } from "react-icons/gr";
+
+export {
+  HiOutlineMinus,
+  HiOutlineReceiptRefund,
+  HiOutlineShoppingBag,
+  HiOutlineUserGroup,
+  HiPlus,
+} from "react-icons/hi";
+
+export { CgProfile } from "react-icons/cg";
+
+export { IoIosArrowDown, IoIosArrowForward } from "react-icons/io";
+export { IoBagHandleOutline } from "react-icons/io5";
+
+export {
+  MdBorderClear,
+  MdOutlineAdminPanelSettings,
+  MdOutlineLocalOffer,
+  MdOutlineTrackChanges,
+  MdTrackChanges,
+} from "react-icons/md";
+
+export { RiLockPasswordLine } from "react-icons/ri";
+
+export { RxAvatar, RxCross1, RxDashboard, RxPerson } from "react-icons/rx";
+
+export { TbAddressBook } from "react-icons/tb";
+
+export { TfiGallery } from "react-icons/tfi";
+
+export { VscNewFile } from "react-icons/vsc";
+
+export {
+  FaFacebookF as AiFillFacebook,
+  FaInstagram as AiFillInstagram,
+  FaTwitter as AiOutlineTwitter,
+  FaYoutube as AiFillYoutube,
+};
