@@ -1,154 +1,169 @@
-## 🚀 Features
+Tính năng
+Trang xác thực người dùng 
 
-- User Authentication Pages 🚪
-  - User Signup 📝
-    - email verification
-    - upload a Profile image 
-  - User Login 🔐
-- Home Page 🏠
-  - View all product uploads by seller 📃
-  - filter with the category 📊
-  - Best-selling product (Sort by Sold_out data) 💎
-  - All Product 📦
-  - All Event's 🎊
-  - FAQ 🙋
-- Filters for Sorting Posts 🗂️
-  - Sort posts by Clothes, Shows, gifts, etc...
-- User Search Bar 🔍
-  - Search for product 🔎
-  - Click on a user to go to the Product details page 👤
-- wish list ❤️
-  - store in cart 👀
-- Add to cart 🛒
-  - Check out for payment 💳
-    - we have 3 payment systems **Pay-pal**,**Strip**,**Cash of Delivery (COD)**
-- Apply Coupon Code for Discount 👉💥
-- Product Explore Page 🔍
-  - View Product from another seller 🌍
-  - View reviews from other users ⭐
-  - The eye button shows Product Details 👁
-  - Original Price and discount price 💵
-  - HowMeney Buy this product  🤝
-  - Inc and Dec product  📉 +
-  - Show Description of product 📃
-  - View Seller Profile 👥
-  - Chating with Seller 💬
-  - Show Seller Information 📋
-  - Show Related Products 🔗
-  - Add to wish list ❤️
-  - Add to Cart  🛒
-- User Profile Page 👤
-  - Edit your profile details - profile photo, name, email, phone number ✏️
-  - change Password 🔐
-  - View All Order 👨🏾‍💻.
-  - After Delivery of the product user can Refund the product. 🔙
-  - User inbox Chat with the seller. ✉️
-  - Use can Track Orders. 🛤️
-  - Store 3 Address Details. Like Default, Home, office. 📫
-  - **Only Admin show Admin Dashboard** 👑
-  - Logout 🔚
-  - Create a Review After Delivery Product 🚛
-  - After the Buy product is Sold out is increased. and Stock decrease in DB.
+Đăng ký người dùng 
+xác minh email
+Tải ảnh đại diện lên
+Đăng nhập người dùng 
+Trang chủ 
 
-- Message ✉️
-  - Sand Image 🖼️
-  - Show active or not 🟢
-  - Time of sand Message ⏰
-- Popular Events 💥
-  - Show Recent Events
-- Responsive 📱
-  - All screens are responsive
-- Alerts 🚨
-  - Alerts in the app to notify users about success/failure operations
-- Seller Authentication Pages 🚪
-  - Seller Signup 📝
-    - shop name, Phone Number, Email address, Address,Zip Code, Password ✍
-    - upload a Profile image 📷
-    - email verification ✅
-  -  Seller Login 🔐
-- Seller Dashboard 👨🏻‍🔧
-  - Overview of a Product and Latest Orders 🖇️
-  - Account Balance (with 10% service charge) 💰
-- All Orders ⚖
-   - Seller Update Product Delivery status 📆
-  - Create Products  ✔️
-     - name*
-     - Description *
-     - Category *  like:- Computer and Laptops, Cosmetics and body care, Accessories, clothes,Shoes, Gifts, Pet Care, Mobile and Tablets, Music and Gaming, Other 🧩
-  - All product 💻
-     - Seller can delete Product ❌
-    - View all Products 📦
- - Create an Event  💥🎉
-    - name* 📇
-   - Description *
-   - Category *  like:- Computer and Laptops, Cosmetics and body care,Accessories, Clothes, Shoes,Gifts, Pet Care, Mobile and Tablets, Music and Gaming, Other
-   - Tags
-   - Original Price
-   - Price (With Discount) *
-   - Product Stock *
-   - Event Start Date * ✅
-   - Event End Date * (Default 3 days) ⛔
-   - Upload multiple Images * 📷
-- All Event 🎉
-  - Show Event 💥
-  - Delete Event  ⛔
-- Withdraw Money 📥
-  - Add Bank Details 🏛️
-  - Not withdraw the highest amount of Balance 💱
-  - Sand mail to sell with amount 📩
-  - Delete Bank Details 🪧
-- Shop Inbox 📞
-    - All Messages 📬
-    - Sand Image to user 🖼️
-    - Show Activ function 🟢
-- Discount Codes 🎟️
-  - Create coupon code 🖱
-  - Delete coupon code 🛑
-  - apply all Products of the shop  🤩
-  - Can apply the specific product 1️⃣☝️
-- Refunds 🔙
-  - Seller can update the Status of the Product 🔄
-- Settings ⚛
-  - update Images, Shop Address, Shop Phone Number, Shop Zip Code ⛓
-  - Add Shop description 📖
-- Shop Desboard 🎰
-   - Shop Products 🌃
-   - Running Events 🎪
-   - Shop Reviews ⭐
-   - Log out  ↪️
-- Admin Authentication Pages (normal user in DB roll in Admin) 🚪
-   - Admin Signup 📝
-   - Admin Login 🔐
-  - Overview 👔
-        - Total Earning 🤑
-        - All Sellers 👨‍🔧
-        - All Orders 🛍️
-        - Latest Orders 🔢
-  - Show All Orders of Seller's 🛍️
-  - Show All sellers and Delete ⛔
-  - Show All users and Delete 👨‍👩‍👦‍👦 ⛔
-  - All Products in DB. 👨🏻‍💻
-  - All Events of Seller 📢
-  - verify  Seller Withdraw request and Sand mail to update's 📧
-  - if Delete images it also deletes from the local devise
+Xem tất cả sản phẩm đã đăng tải của người bán 
+Lọc theo danh mục 
+Sản phẩm bán chạy nhất (Sắp xếp theo dữ liệu Sold_out) 
+Tất cả sản phẩm 
+Tất cả các sự kiện 
+Câu hỏi thường gặp 
+Bộ lọc để sắp xếp bài đăng 
 
-💻 How to run the app locally! 🏃
-### STAP-1
+Sắp xếp bài đăng theo Quần áo, Chương trình truyền hình, Quà tặng, v.v...
+Thanh tìm kiếm người dùng
+
+Tìm kiếm sản phẩm 
+Nhấp vào người dùng để chuyển đến trang chi tiết sản phẩm 
+danh sách mong muốn 
+
+Thêm vào giỏ hàng 
+Thêm vào giỏ hàng 
+
+Kiểm tra để thanh toán 
+Chúng tôi có 3 hệ thống thanh toán: PayPal , Stripe, momo, vnpay và Thanh toán khi nhận hàng (COD).
+Áp dụng mã giảm giá 
+
+Trang Khám Phá Sản Phẩm 
+
+Xem sản phẩm từ người bán khác 
+Xem đánh giá từ những người dùng khác 
+Nút hình con mắt hiển thị Chi tiết sản phẩm 
+Giá gốc và giá khuyến mãi 
+HowMeney Mua sản phẩm này 
+Sản phẩm Inc và Dec 
+Hiển thị mô tả sản phẩm 
+Xem hồ sơ người bán 
+Trò chuyện với người bán 
+Hiển thị thông tin người bán 
+Hiển thị các sản phẩm liên quan 
+Thêm vào danh sách yêu thích 
+Thêm vào giỏ hàng 
+Trang hồ sơ người dùng 
+
+Chỉnh sửa thông tin hồ sơ của bạn - ảnh đại diện, tên, email, số điện thoại 
+Thay đổi mật khẩu 
+Xem tất cả đơn hàng 
+Sau khi nhận hàng, người dùng có thể yêu cầu hoàn trả sản phẩm. 
+Hộp thư người dùng Trò chuyện với người bán. 
+Bạn có thể theo dõi đơn hàng. 
+Thông tin địa chỉ cửa hàng số 3. Ví dụ: Địa chỉ mặc định, nhà riêng, văn phòng.
+Chỉ quản trị viên mới hiển thị bảng điều khiển quản trị 
+Đăng xuất 
+Viết đánh giá sau khi nhận sản phẩm 
+Sau khi sản phẩm được bán hết, số lượng sẽ tăng lên và số lượng hàng tồn kho trong cơ sở dữ liệu sẽ giảm xuống.
+Tin nhắn 
+
+Hình ảnh cát 
+Hiển thị trạng thái hoạt động hay không 
+Thông điệp thời khắc cát 
+Các sự kiện nổi bật 
+
+Hiển thị các sự kiện gần đây
+Phản hồi nhanh 
+
+Tất cả các màn hình đều có khả năng thích ứng
+Cảnh báo 
+
+Thông báo trong ứng dụng để thông báo cho người dùng về các thao tác thành công/thất bại.
+Trang xác thực người bán 
+
+Đăng ký người bán 
+Tên cửa hàng, Số điện thoại, Địa chỉ email, Địa chỉ, Mã bưu điện, Mật khẩu 
+Tải ảnh đại diện lên 
+Xác minh email 
+Đăng nhập người bán 
+Bảng điều khiển người bán 
+Tổng quan về sản phẩm và các đơn hàng gần đây 
+Số dư tài khoản (đã bao gồm 10% phí dịch vụ) 
+Tất cả đơn hàng 
+
+Người bán cập nhật trạng thái giao hàng sản phẩm 
+Tạo sản phẩm 
+tên*
+Sự miêu tả *
+Các danh mục * như: Máy tính và máy tính xách tay, Mỹ phẩm và chăm sóc cơ thể, Phụ kiện, Quần áo, Giày dép, Quà tặng, Chăm sóc thú cưng, Điện thoại di động và máy tính bảng, Âm nhạc và trò chơi, Khác 
+Tất cả sản phẩm 
+Người bán có thể xóa sản phẩm 
+Xem tất cả sản phẩm 
+Tạo sự kiện 
+
+Tên* 
+Sự miêu tả *
+Các danh mục * như: Máy tính và máy tính xách tay, Mỹ phẩm và chăm sóc cơ thể, Phụ kiện, Quần áo, Giày dép, Quà tặng, Chăm sóc thú cưng, Điện thoại di động và máy tính bảng, Âm nhạc và trò chơi, Khác
+Thẻ
+Giá gốc
+Giá (đã giảm giá) *
+Số lượng hàng tồn kho *
+Ngày bắt đầu sự kiện * 
+Ngày kết thúc sự kiện * (Mặc định 3 ngày) 
+Tải lên nhiều hình ảnh * 
+Tất cả các sự kiện 
+
+Sự kiện trình diễn 
+Xóa sự kiện 
+Rút tiền 
+
+Thêm thông tin ngân hàng 
+Không rút số dư cao nhất 
+Gửi thư cát để bán kèm số lượng 
+Xóa thông tin tài khoản ngân hàng 
+Hộp thư cửa hàng 
+
+Tất cả tin nhắn 
+Hình ảnh cát gửi cho người dùng 
+Hiển thị chức năng Activ 
+Mã giảm giá 
+
+Tạo mã giảm giá 
+Xóa mã giảm giá 
+Áp dụng cho tất cả sản phẩm của cửa hàng 
+Có thể áp dụng sản phẩm cụ thể 
+Hoàn tiền 
+
+Người bán có thể cập nhật trạng thái sản phẩm 
+Cài đặt ⚛
+
+Cập nhật hình ảnh, địa chỉ cửa hàng, số điện thoại cửa hàng, mã bưu điện cửa hàng 
+Thêm mô tả cửa hàng 
+Mua sắm bàn làm việc 
+
+Mua sắm sản phẩm 
+Các sự kiện chạy bộ 
+Đánh giá cửa hàng 
+Đăng xuất ↪
+Trang xác thực quản trị viên (người dùng thông thường trong vai trò quản trị viên trong cơ sở dữ liệu) 
+
+Đăng ký quản trị viên 
+Đăng nhập quản trị viên 
+Tổng quan  - Tổng thu nhập  - Tất cả người bán  - Tất cả đơn hàng  - Đơn hàng mới nhất 
+Hiển thị tất cả đơn hàng của người bán 
+Hiển thị tất cả người bán và Xóa 
+Hiển thị tất cả người dùng và Xóa 
+Tất cả sản phẩm trong cơ sở dữ liệu. 
+Tất cả sự kiện của người bán 
+Xác minh yêu cầu rút tiền của người bán và gửi email thông báo cập nhật 
+Nếu xóa ảnh, thao tác này cũng sẽ xóa ảnh khỏi thiết bị cục bộ.
+ Hướng dẫn chạy ứng dụng trên máy tính cục bộ! 
+
+STAP-1
 git clone https://github.com/2431540349-art/tmdt.git
 
-### STAP-2
-- `cd frontend`
-- `npm install`
-- `npm start`
-
-### STAP-3
-- `cd backend`
-- `npm install`
-- create folder `uploads`
-- create `config` folder and a `.env` file
-- use your Cradincial in.env file
-
-```
+STAP-2
+cd frontend
+npm install
+npm start
+STAP-3
+cd backend
+npm install
+tạo thư mụcuploads
+Tạo configthư mục và .envtệp
+sử dụng tệp in.env của Cradincial.
 PORT = 8000
 DB_URL = ""
 JWT_SECRET_KEY = ""
@@ -160,15 +175,10 @@ SMPT_PASSWORD =
 SMPT_MAIL =
 STRIPE_API_KEY = 
 STRIPE_SECRET_KEY = 
-```
-- `npm start`
-
-### STAP-4
-
-- `cd socket`
-- `npm install`
-- create a `.env` file
-```
+npm start
+STAP-4
+cd socket
+npm install
+tạo một .envtệp
 PORT = 4000
-```
-- `npm start`
+npm start
