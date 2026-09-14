@@ -13,6 +13,7 @@ export {
   AiOutlineCheckCircle,
   AiOutlineClockCircle,
   AiOutlineDelete,
+  AiOutlineEdit,
   AiOutlineEye,
   AiOutlineEyeInvisible,
   AiOutlineFire,

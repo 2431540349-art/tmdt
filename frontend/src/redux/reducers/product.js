@@ -45,6 +45,26 @@ export const productReducer = createReducer(initialState, {
     state.error = action.payload;
   },
 
+  // update product of a shop
+  updateProductRequest: (state) => {
+    state.isLoading = true;
+  },
+  updateProductSuccess: (state, action) => {
+    state.isLoading = false;
+    state.product = action.payload;
+    state.success = true;
+    if (state.products) {
+      state.products = state.products.map((item) =>
+        item._id === action.payload._id ? action.payload : item
+      );
+    }
+  },
+  updateProductFailed: (state, action) => {
+    state.isLoading = false;
+    state.error = action.payload;
+    state.success = false;
+  },
+
   // get all products
   getAllProductsRequest: (state) => {
     state.isLoading = true;

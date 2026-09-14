@@ -75,6 +75,36 @@ export const deleteProduct = (id) => async (dispatch) => {
   }
 };
 
+// update product of a shop
+export const updateProduct = (id, productData) => async (dispatch) => {
+  try {
+    dispatch({
+      type: "updateProductRequest",
+    });
+
+    const { data } = await axios.put(
+      `${server}/product/update-product/${id}`,
+      productData,
+      {
+        withCredentials: true,
+      }
+    );
+
+    dispatch({
+      type: "updateProductSuccess",
+      payload: data.product,
+    });
+    return data;
+  } catch (error) {
+    const errMsg = getErrorMessage(error);
+    dispatch({
+      type: "updateProductFailed",
+      payload: errMsg,
+    });
+    throw new Error(errMsg);
+  }
+};
+
 // get all products
 export const getAllProducts = () => async (dispatch) => {
   try {

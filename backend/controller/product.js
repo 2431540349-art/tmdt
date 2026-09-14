@@ -68,6 +68,60 @@ router.get(
   })
 );
 
+// edit product of a shop
+router.put(
+  "/update-product/:id",
+  isSeller,
+  catchAsyncErrors(async (req, res, next) => {
+    try {
+      const productId = req.params.id;
+      const product = await Product.findById(productId);
+
+      if (!product) {
+        return next(new ErrorHandler("Product not found with this id!", 404));
+      }
+
+      const {
+        name,
+        description,
+        category,
+        tags,
+        originalPrice,
+        discountPrice,
+        stock,
+        brand,
+        warranty,
+        origin,
+        highlights,
+        images,
+      } = req.body;
+
+      if (name) product.name = name;
+      if (description) product.description = description;
+      if (category) product.category = category;
+      if (tags !== undefined) product.tags = tags;
+      if (originalPrice !== undefined) product.originalPrice = originalPrice;
+      if (discountPrice !== undefined) product.discountPrice = discountPrice;
+      if (stock !== undefined) product.stock = stock;
+      if (brand !== undefined) product.brand = brand;
+      if (warranty !== undefined) product.warranty = warranty;
+      if (origin !== undefined) product.origin = origin;
+      if (highlights !== undefined) product.highlights = highlights;
+      if (images) product.images = images;
+
+      await product.save();
+
+      res.status(200).json({
+        success: true,
+        message: "Product updated successfully!",
+        product,
+      });
+    } catch (error) {
+      return next(new ErrorHandler(error, 400));
+    }
+  })
+);
+
 // delete product of a shop
 router.delete(
   "/delete-shop-product/:id",
