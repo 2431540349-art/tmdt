@@ -6,17 +6,58 @@ import {
   AiOutlineHeart,
   AiOutlineSearch,
   AiOutlineShoppingCart,
+  IoIosArrowDown,
+  IoIosArrowForward,
+  IoLocationOutline,
+  RxCross1,
+  BiMenuAltLeft,
 } from "../../Assests/phosphorIcons";
-import { IoIosArrowDown, IoIosArrowForward } from "../../Assests/phosphorIcons";
-import { BiMenuAltLeft } from "../../Assests/phosphorIcons";
-import { CgProfile } from "../../Assests/phosphorIcons";
 import DropDown from "./DropDown";
 import Navbar from "./Navbar";
 import { useSelector } from "react-redux";
 import { backend_url } from "../../server";
 import Cart from "../cart/Cart";
 import Wishlist from "../Wishlist/Wishlist";
-import { RxCross1 } from "../../Assests/phosphorIcons";
+import { toast } from "react-toastify";
+
+const VIETNAM_PROVINCES = [
+  "TP. Hồ Chí Minh",
+  "Hà Nội",
+  "Đà Nẵng",
+  "Hải Phòng",
+  "Cần Thơ",
+  "An Giang",
+  "Bà Rịa - Vũng Tàu",
+  "Bắc Giang",
+  "Bắc Ninh",
+  "Bến Tre",
+  "Bình Dương",
+  "Bình Định",
+  "Bình Thuận",
+  "Cà Mau",
+  "Đắk Lắk",
+  "Đồng Nai",
+  "Đồng Tháp",
+  "Gia Lai",
+  "Hà Giang",
+  "Hà Tĩnh",
+  "Hải Dương",
+  "Hậu Giang",
+  "Khánh Hòa",
+  "Kiên Giang",
+  "Lâm Đồng",
+  "Long An",
+  "Nam Định",
+  "Nghệ An",
+  "Ninh Bình",
+  "Phú Thọ",
+  "Quảng Nam",
+  "Quảng Ngãi",
+  "Quảng Ninh",
+  "Thanh Hóa",
+  "Thừa Thiên Huế",
+  "Vĩnh Long",
+];
 
 const Header = ({ activeHeading }) => {
   const { isSeller } = useSelector((state) => state.seller);
@@ -31,6 +72,20 @@ const Header = ({ activeHeading }) => {
   const [openCart, setOpenCart] = useState(false);
   const [openWishlist, setOpenWishlist] = useState(false);
   const [open, setOpen] = useState(false); // mobile menu
+
+  // Location selector states
+  const [selectedLocation, setSelectedLocation] = useState(() => {
+    return localStorage.getItem("shopee_user_location") || "TP. Hồ Chí Minh";
+  });
+  const [openLocationModal, setOpenLocationModal] = useState(false);
+  const [locationSearch, setLocationSearch] = useState("");
+
+  const handleSelectLocation = (loc) => {
+    setSelectedLocation(loc);
+    localStorage.setItem("shopee_user_location", loc);
+    setOpenLocationModal(false);
+    toast.info(`Đã chọn địa chỉ giao hàng: ${loc}`, { autoClose: 2000 });
+  };
 
   // Handle search change
   const handleSearchChange = (e) => {
@@ -57,8 +112,8 @@ const Header = ({ activeHeading }) => {
   return (
     <>
       {/* Top Navbar */}
-      <div className="bg-shopee-orange w-full hidden 800px:block">
-        <div className={`${styles.section} flex items-center justify-between h-[34px] text-white text-[13px]`}>
+      <div className="bg-shopee-orange w-full hidden 800px:block border-b border-white/10">
+        <div className={`${styles.section} flex items-center justify-between h-[36px] text-white text-[13px]`}>
           <div className="flex items-center gap-4">
             <Link to={`${isSeller ? "/dashboard" : "/shop-create"}`} className="hover:opacity-80">
               {isSeller ? "Kênh Người Bán" : "Trở thành Người bán Shopee"}
@@ -69,6 +124,18 @@ const Header = ({ activeHeading }) => {
             <span className="cursor-pointer hover:opacity-80">Kết nối</span>
           </div>
           <div className="flex items-center gap-4">
+            {/* Shopee Location Pill Badge */}
+            <div
+              onClick={() => setOpenLocationModal(true)}
+              className="bg-white/20 hover:bg-white/30 text-white font-medium text-[12px] px-3 py-1 rounded-full flex items-center gap-1.5 cursor-pointer border border-white/30 transition-all shadow-xs group"
+              title="Nhấp để thay đổi vị trí 36 tỉnh thành"
+            >
+              <IoLocationOutline size={15} className="text-white shrink-0 group-hover:scale-110 transition-transform" />
+              <span className="truncate max-w-[130px] font-semibold">{selectedLocation}</span>
+              <IoIosArrowForward size={12} className="text-white/80 shrink-0" />
+            </div>
+            <div className="border-l border-white/40 h-[14px]"></div>
+
             <div className="relative cursor-pointer hover:opacity-80 flex items-center" onClick={() => setOpenWishlist(true)}>
               <AiOutlineHeart size={18} className="mr-1" />
               <span>Yêu thích ({wishlist && wishlist.length})</span>
@@ -158,6 +225,76 @@ const Header = ({ activeHeading }) => {
         </div>
       </div>
 
+      {/* Location Modal */}
+      {openLocationModal && (
+        <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-fadeIn text-gray-800">
+            {/* Modal Header */}
+            <div className="bg-[#ee4d2d] text-white p-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <IoLocationOutline size={22} />
+                <div>
+                  <h3 className="font-bold text-base">Chọn Khu Vực Giao Hàng</h3>
+                  <p className="text-xs text-white/80">Danh sách 36 Tỉnh/Thành Phố Việt Nam</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setOpenLocationModal(false)}
+                className="text-white/80 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <RxCross1 size={20} />
+              </button>
+            </div>
+
+            {/* Search Bar */}
+            <div className="p-3 border-b border-gray-100 bg-gray-50">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={locationSearch}
+                  onChange={(e) => setLocationSearch(e.target.value)}
+                  placeholder="Tìm kiếm tỉnh / thành phố..."
+                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-[#ee4d2d]"
+                />
+                <AiOutlineSearch className="absolute left-3 top-2.5 text-gray-400" size={18} />
+              </div>
+            </div>
+
+            {/* Provinces List Grid */}
+            <div className="p-4 max-h-[350px] overflow-y-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {VIETNAM_PROVINCES.filter((item) =>
+                  item.toLowerCase().includes(locationSearch.toLowerCase())
+                ).map((item) => {
+                  const isSelected = item === selectedLocation;
+                  return (
+                    <button
+                      key={item}
+                      onClick={() => handleSelectLocation(item)}
+                      className={`px-3 py-2 text-xs rounded-lg text-left transition-all cursor-pointer font-medium border flex items-center justify-between ${
+                        isSelected
+                          ? "bg-orange-50 border-[#ee4d2d] text-[#ee4d2d] font-bold shadow-xs"
+                          : "border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300"
+                      }`}
+                    >
+                      <span className="truncate">{item}</span>
+                      {isSelected && (
+                        <span className="w-2 h-2 rounded-full bg-[#ee4d2d] shrink-0 ml-1"></span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-3 bg-gray-50 border-t border-gray-100 text-center text-xs text-gray-500">
+              Vị trí hiện tại: <span className="font-bold text-[#ee4d2d]">{selectedLocation}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Cart and Wishlist popups */}
       {openCart ? <Cart setOpenCart={setOpenCart} /> : null}
       {openWishlist ? <Wishlist setOpenWishlist={setOpenWishlist} /> : null}
@@ -173,7 +310,7 @@ const Header = ({ activeHeading }) => {
           <div>
             <BiMenuAltLeft
               size={40}
-              className="ml-4"
+              className="ml-4 cursor-pointer"
               onClick={() => setOpen(true)}
             />
           </div>
@@ -187,71 +324,86 @@ const Header = ({ activeHeading }) => {
             </Link>
           </div>
 
-          <div>
+          <div className="flex items-center gap-2 mr-3">
+            {/* Mobile Location Badge */}
+            <button
+              onClick={() => setOpenLocationModal(true)}
+              className="bg-[#ee4d2d]/10 text-[#ee4d2d] text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 border border-[#ee4d2d]/20"
+            >
+              <IoLocationOutline size={14} />
+              <span className="truncate max-w-[80px]">{selectedLocation}</span>
+            </button>
+
             <div
-              className="relative mr-[20px]"
+              className="relative"
               onClick={() => setOpenCart(true)}
             >
-              <AiOutlineShoppingCart size={30} />
-              <span class="absolute right-0 top-0 rounded-full bg-[#3bc177] w-4 h-4 top right p-0 m-0 text-white font-mono text-[12px]  leading-tight text-center">
+              <AiOutlineShoppingCart size={28} />
+              <span className="absolute -top-1 -right-1 rounded-full bg-[#ee4d2d] w-4 h-4 text-white font-mono text-[11px] leading-tight text-center">
                 {cart && cart.length}
               </span>
             </div>
           </div>
-          {/* cart popup */}
-          {openCart ? <Cart setOpenCart={setOpenCart} /> : null}
-
-          {/* wishlist popup */}
-          {openWishlist ? <Wishlist setOpenWishlist={setOpenWishlist} /> : null}
         </div>
       </div>
 
-      {/*  side bar*/}
+      {/* Mobile Sidebar */}
       {open ? (
         <div className={`fixed w-full bg-[#0000005f] z-20 h-full top-0 left-0`}>
-          <div className="fixed w-[70%] bg-[#fff] h-screen top-0 left-0 z-10 overflow-y-scroll">
-            <div className="w-full justify-between flex pr-3">
-              <div>
-                <div
-                  className="relative mr-[15px]"
-                  onClick={() => setOpenWishlist(true) || setOpen(false)}
-                >
-                  <AiOutlineHeart size={30} className="mt-5 ml-3" />
-                  <span class="absolute right-0 top-0 rounded-full bg-[#3bc177] w-4 h-4 top right p-0 m-0 text-white font-mono text-[12px]  leading-tight text-center">
-                    {wishlist && wishlist.length}
-                  </span>
-                </div>
+          <div className="fixed w-[75%] bg-[#fff] h-screen top-0 left-0 z-10 overflow-y-scroll p-4">
+            <div className="w-full justify-between flex items-center pb-4 border-b border-gray-100">
+              <div
+                className="relative cursor-pointer flex items-center gap-1"
+                onClick={() => setOpenWishlist(true) || setOpen(false)}
+              >
+                <AiOutlineHeart size={26} className="text-gray-700" />
+                <span className="bg-[#ee4d2d] text-white text-xs font-bold rounded-full px-1.5 py-0.5">
+                  {wishlist && wishlist.length}
+                </span>
               </div>
 
+              {/* Mobile Sidebar Location Button */}
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  setOpenLocationModal(true);
+                }}
+                className="bg-orange-50 border border-[#ee4d2d]/30 text-[#ee4d2d] text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1"
+              >
+                <IoLocationOutline size={16} />
+                <span className="truncate max-w-[100px]">{selectedLocation}</span>
+                <IoIosArrowForward size={12} />
+              </button>
+
               <RxCross1
-                size={30}
-                className="ml-4 mt-5 cursor-pointer"
+                size={26}
+                className="cursor-pointer text-gray-500 hover:text-red-500"
                 onClick={() => setOpen(false)}
               />
             </div>
 
             {/* Search Bar */}
-            <div className="my-8 w-[92%] m-auto h-[40px relative]">
+            <div className="my-4 w-full relative">
               <input
                 type="search"
-                placeholder="Tìm kiếm sản phẩm"
+                placeholder="Tìm kiếm sản phẩm..."
+                value={searchTerm}
+                onChange={handleSearchChange}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ee4d2d]"
               />
 
-              {searchData && (
-                <div className="absolute bg-[#fff] z-10 shadow w-full left-0 p-3">
-                  {searchData.map((i) => {
-                    const d = i.name;
-
-                    const Product_name = d.replace(/\s+/g, "-");
+              {searchData && searchData.length !== 0 && (
+                <div className="absolute bg-[#fff] z-10 shadow-lg border border-gray-100 rounded-lg w-full left-0 p-2 mt-1 max-h-[50vh] overflow-y-auto">
+                  {searchData.map((i, index) => {
                     return (
-                      <Link to={`/product/${Product_name}`}>
-                        <div className="flex items-center">
+                      <Link to={`/product/${i._id}`} key={index} onClick={() => setOpen(false)}>
+                        <div className="flex items-center p-2 hover:bg-gray-50 rounded">
                           <img
-                            src={i.image_Url[0].url}
+                            src={`${backend_url}${i.images[0]}`}
                             alt=""
-                            className="w-[50px] mr-2"
+                            className="w-[40px] h-[40px] object-cover mr-2 rounded"
                           />
-                          <h5>{i.name}</h5>
+                          <h5 className="text-xs text-gray-800 font-medium truncate">{i.name}</h5>
                         </div>
                       </Link>
                     );
@@ -260,42 +412,46 @@ const Header = ({ activeHeading }) => {
               )}
             </div>
             <Navbar active={activeHeading} />
-            <div className={`${styles.button} ml-4 !rounded-[4px]`}>
+            <div className={`${styles.button} ml-0 mt-4 !w-full !rounded-[6px]`}>
               <Link to={`${isSeller ? "/dashboard" : "/shop-create"}`}>
-                <h1 className="text-[#fff] flex items-center">
+                <h1 className="text-[#fff] flex items-center justify-center text-sm font-medium">
                   {isSeller ? "Vào bảng điều khiển" : "Trở thành người bán"}{" "}
                   <IoIosArrowForward className="ml-1" />
                 </h1>
               </Link>
             </div>
             <br />
-            <br />
-            <br />
 
             {/* Mob Login */}
-            <div className="flex w-full justify-center">
+            <div className="flex w-full justify-center pt-4 border-t border-gray-100">
               {isAuthenticated ? (
                 <div>
-                  <Link to="/profile">
+                  <Link to="/profile" onClick={() => setOpen(false)}>
                     <img
                       src={`${backend_url}${user.avatar}`}
                       alt="Profile img"
-                      className="w-[60px] h-[60px] rounded-full border-[3px] border-[#0eae88]"
+                      className="w-[50px] h-[50px] rounded-full border-[2px] border-[#ee4d2d]"
                     />
                   </Link>
                 </div>
               ) : (
-                <>
+                <div className="flex items-center gap-3 text-sm">
                   <Link
                     to="/login"
-                    className="text-[18px] pr-[10px] text-[#000000b7]"
+                    onClick={() => setOpen(false)}
+                    className="text-[#ee4d2d] font-semibold"
                   >
-                    Đăng nhập{" "}
+                    Đăng nhập
                   </Link>
-                  <Link to="/sign-up" className="text-[18px] text-[#000000b7]">
-                    Đăng ký{" "}
+                  <span className="text-gray-300">|</span>
+                  <Link
+                    to="/sign-up"
+                    onClick={() => setOpen(false)}
+                    className="text-gray-700 font-semibold"
+                  >
+                    Đăng ký
                   </Link>
-                </>
+                </div>
               )}
             </div>
           </div>

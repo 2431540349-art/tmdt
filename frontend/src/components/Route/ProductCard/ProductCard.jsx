@@ -1,30 +1,39 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import { Link } from "react-router-dom";
 import styles from "../../../styles/styles";
 import {
     AiFillHeart,
-    AiFillStar,
     AiOutlineEye,
     AiOutlineHeart,
     AiOutlineShoppingCart,
-    AiOutlineStar,
+    AiOutlineThunderbolt,
 } from "../../../Assests/phosphorIcons";
 import { backend_url } from "../../../server";
 import ProductDetailsCard from "../ProductDetailsCard/ProductDetailsCard.jsx";
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux';
 import { addToWishlist, removeFromWishlist } from '../../../redux/actions/wishlist';
 import { addTocart } from '../../../redux/actions/cart';
 import { toast } from 'react-toastify';
 import Ratings from "../../Products/Ratings";
 
-const ProductCard = ({ data, isEvent }) => {
+const ProductCard = ({ data, isEvent, isFlashSale, showProgress }) => {
     const { wishlist } = useSelector((state) => state.wishlist);
     const { cart } = useSelector((state) => state.cart);
     const [click, setClick] = useState(false);
     const [open, setOpen] = useState(false);
     const dispatch = useDispatch();
 
-
+    const getImageUrl = (img) => {
+        if (!img) return "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+        if (
+            img.startsWith("http://") ||
+            img.startsWith("https://") ||
+            img.startsWith("data:")
+        ) {
+            return img;
+        }
+        return `${backend_url}${img}`;
+    };
 
     useEffect(() => {
         if (wishlist && wishlist.find((i) => i._id === data._id)) {
@@ -34,105 +43,151 @@ const ProductCard = ({ data, isEvent }) => {
         }
     }, [wishlist]);
 
-    // Remove from wish list 
     const removeFromWishlistHandler = (data) => {
         setClick(!click);
         dispatch(removeFromWishlist(data));
-    }
+    };
 
-    // add to wish list
     const addToWishlistHandler = (data) => {
         setClick(!click);
-        dispatch(addToWishlist(data))
-    }
+        dispatch(addToWishlist(data));
+    };
 
-    // Add to cart
     const addToCartHandler = (id) => {
         const isItemExists = cart && cart.find((i) => i._id === id);
 
         if (isItemExists) {
-            toast.error("item already in cart!")
+            toast.error("Sản phẩm đã có trong giỏ hàng!");
         } else {
             if (data.stock < 1) {
-                toast.error("Product stock limited!");
+                toast.error("Sản phẩm hiện đã hết hàng!");
             } else {
                 const cartData = { ...data, qty: 1 };
                 dispatch(addTocart(cartData));
-                toast.success("Item added to cart Successfully!")
+                toast.success("Thêm vào giỏ hàng thành công!");
             }
         }
-    }
+    };
 
+    const price = data.discountPrice || data.originalPrice;
+    const discountPercent =
+        data.originalPrice && data.originalPrice > price
+            ? Math.round(((data.originalPrice - price) / data.originalPrice) * 100)
+            : null;
+
+    const soldCount = data.sold_out || 12;
+    const totalStock = (data.stock || 20) + soldCount;
+    const progressPercent = Math.min(Math.round((soldCount / totalStock) * 100), 95);
 
     return (
         <>
-            <div className='w-full bg-white border-[1px] border-transparent hover:border-shopee-orange hover:-translate-y-[2px] transition-all duration-300 shadow-sm rounded-sm relative cursor-pointer group flex flex-col'>
-                {/* Icons - hidden by default, show on hover */}
-                <div className='absolute right-2 top-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10'>
-                    {
-                        click ? (
-                            <div className="w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm">
-                                <AiFillHeart size={20} className="cursor-pointer" onClick={() => removeFromWishlistHandler(data)} color="red" title='Remove from wishlist' />
-                            </div>
-                        ) : (
-                            <div className="w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm">
-                                <AiOutlineHeart size={20} className="cursor-pointer" onClick={() => addToWishlistHandler(data)} color="#333" title='Add to wishlist' />
-                            </div>
-                        )}
-                    <div className="w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm">
-                        <AiOutlineEye size={20} className="cursor-pointer" onClick={() => setOpen(!open)} color="#333" title='Quick view' />
+            <div className='w-full bg-white border border-gray-100 hover:border-[#ee4d2d] hover:shadow-lg transition-all duration-300 rounded-lg relative cursor-pointer group flex flex-col overflow-hidden h-full'>
+                {/* Discount Ribbon Badge */}
+                {discountPercent && (
+                    <div className="absolute top-0 right-0 bg-[#ffe100] text-[#ee4d2d] text-[11px] font-extrabold px-2 py-0.5 z-10 rounded-bl-lg shadow-xs flex flex-col items-center leading-none">
+                        <span>{discountPercent}%</span>
+                        <span className="text-[9px] text-gray-800 uppercase font-bold">GIẢM</span>
                     </div>
-                    <div className="w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm">
-                        <AiOutlineShoppingCart size={20} className="cursor-pointer" onClick={() => addToCartHandler(data._id)} color="#444" title='Add to cart' />
+                )}
+
+                {/* Left Tag: Trả góp 0% */}
+                <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
+                    <span className="bg-[#ee4d2d] text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs">
+                        Trả góp 0%
+                    </span>
+                </div>
+
+                {/* Icons on hover */}
+                <div className='absolute right-2 top-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20'>
+                    {click ? (
+                        <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
+                            <AiFillHeart size={18} className="cursor-pointer" onClick={() => removeFromWishlistHandler(data)} color="red" title='Bỏ yêu thích' />
+                        </div>
+                    ) : (
+                        <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
+                            <AiOutlineHeart size={18} className="cursor-pointer" onClick={() => addToWishlistHandler(data)} color="#333" title='Thêm yêu thích' />
+                        </div>
+                    )}
+                    <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
+                        <AiOutlineEye size={18} className="cursor-pointer" onClick={() => setOpen(!open)} color="#333" title='Xem nhanh' />
+                    </div>
+                    <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
+                        <AiOutlineShoppingCart size={18} className="cursor-pointer" onClick={() => addToCartHandler(data._id)} color="#ee4d2d" title='Thêm giỏ hàng' />
                     </div>
                 </div>
 
-                <Link to={`${isEvent === true ? `/product/${data._id}?isEvent=true` : `/product/${data._id}`}`} className="w-full relative pt-[100%]">
+                <Link to={`${isEvent === true ? `/product/${data._id}?isEvent=true` : `/product/${data._id}`}`} className="w-full relative pt-[90%] bg-gray-50 flex items-center justify-center overflow-hidden">
                     <img
-                        src={`${backend_url}${data.images && data.images[0]}`}
-                        alt="prd"
-                        className='absolute top-0 left-0 w-full h-full object-cover rounded-t-sm'
+                        src={getImageUrl(data.images && data.images[0])}
+                        alt={data.name}
+                        className='absolute top-0 left-0 w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-105'
+                        onError={(e) => {
+                            e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                        }}
                     />
                 </Link>
 
-                <div className='p-2 flex flex-col flex-1'>
-                    <Link to={`${isEvent === true ? `/product/${data._id}?isEvent=true` : `/product/${data._id}`}`}>
-                        <h4 className='text-sm text-gray-800 line-clamp-2 h-[40px] leading-5 mb-1'>
-                            {data.name}
-                        </h4>
-                    </Link>
-
-                    {/* Star Rating & Shop name */}
-                    <div className='flex items-center justify-between mb-2 mt-auto'>
-                        <Ratings rating={data?.ratings} />
+                <div className='p-3 flex flex-col flex-1 justify-between bg-white'>
+                    <div>
                         <Link to={`${isEvent === true ? `/product/${data._id}?isEvent=true` : `/product/${data._id}`}`}>
-                           <span className='text-[10px] text-gray-500 border border-gray-300 px-1 rounded-sm line-clamp-1 max-w-[80px]'>
-                              {data.shop.name}
-                           </span>
+                            <h4 className='text-xs font-semibold text-gray-800 line-clamp-2 h-[36px] leading-4 hover:text-[#ee4d2d] transition-colors mb-1'>
+                                {data.name}
+                            </h4>
                         </Link>
+
+                        {/* Extra Badge Tags */}
+                        <div className="flex items-center gap-1 my-1 flex-wrap">
+                            <span className="text-[9px] bg-orange-50 text-[#ee4d2d] border border-orange-200 px-1 rounded font-medium">
+                                {data.category || "Chính hãng"}
+                            </span>
+                            {data.brand && (
+                                <span className="text-[9px] bg-gray-100 text-gray-600 px-1 rounded">
+                                    {data.brand}
+                                </span>
+                            )}
+                        </div>
                     </div>
 
-                    <div className='flex items-center justify-between mt-1'>
-                        <div className='flex items-center gap-1'>
-                            {data.originalPrice ? (
-                                <h4 className='text-xs text-gray-400 line-through'>
-                                    đ{data.originalPrice}
-                                </h4>
-                            ) : null}
-                            <h5 className='text-base text-shopee-orange font-medium'>
-                                đ{data.discountPrice || data.originalPrice}
-                            </h5>
+                    <div className="mt-2">
+                        {/* Rating & Sold count */}
+                        <div className='flex items-center justify-between text-[11px] text-gray-500 mb-1'>
+                            <Ratings rating={data?.ratings || 5} />
+                            <span>Đã bán {soldCount}</span>
                         </div>
-                        <span className="text-[12px] text-gray-500">
-                            Đã bán {data?.sold_out || 0}
-                        </span>
+
+                        {/* Price Row */}
+                        <div className='flex items-baseline justify-between'>
+                            <div className='flex items-baseline gap-1.5 flex-wrap'>
+                                <h5 className='text-sm sm:text-base text-[#ee4d2d] font-bold'>
+                                    {price}$
+                                </h5>
+                                {data.originalPrice && data.originalPrice > price ? (
+                                    <h4 className='text-[11px] text-gray-400 line-through'>
+                                        {data.originalPrice}$
+                                    </h4>
+                                ) : null}
+                            </div>
+                        </div>
+
+                        {/* Flash Sale Progress Bar if requested */}
+                        {(isFlashSale || showProgress) && (
+                            <div className="mt-2 relative w-full h-3.5 bg-red-100 rounded-full overflow-hidden flex items-center justify-center">
+                                <div
+                                    className="absolute left-0 top-0 h-full bg-gradient-to-r from-orange-500 to-[#ee4d2d] rounded-full transition-all duration-500"
+                                    style={{ width: `${progressPercent}%` }}
+                                ></div>
+                                <span className="relative z-10 text-[9px] font-bold text-white uppercase tracking-tight flex items-center gap-0.5">
+                                    <AiOutlineThunderbolt size={10} /> ĐÃ BÁN {soldCount}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 </div>
 
                 {open ? <ProductDetailsCard setOpen={setOpen} data={data} /> : null}
             </div>
         </>
-    )
-}
+    );
+};
 
-export default ProductCard
+export default ProductCard;

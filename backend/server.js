@@ -11,9 +11,12 @@ const path = require("path");
 // config
 if (process.env.NODE_ENV !== "PRODUCTION") {
   require("dotenv").config({
-    path: "config/.env",
+    path: path.join(__dirname, "config", ".env"),
   });
 }
+
+process.env.DB_URL = process.env.DB_URL || "mongodb://127.0.0.1:27017/multivendor";
+
 // connect db
 connectDatabase();
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getAllCategories, addNewCategory, deleteCustomCategory } from "../../utils/categoryHelper";
-import { AiOutlinePlusCircle, AiOutlineDelete, AiOutlineSearch } from "../../Assests/phosphorIcons";
+import { AiOutlinePlusCircle, AiOutlineDelete, AiOutlineSearch, AiOutlineCamera, AiOutlineLink } from "../../Assests/phosphorIcons";
 import { toast } from "react-toastify";
 
 const ShopCreateCategory = () => {
@@ -11,6 +11,7 @@ const ShopCreateCategory = () => {
   // Form states
   const [title, setTitle] = useState("");
   const [subTitle, setSubTitle] = useState("");
+  const [imageType, setImageType] = useState("device"); // 'device' | 'url'
   const [imageUrl, setImageUrl] = useState("");
 
   const loadData = () => {
@@ -27,6 +28,28 @@ const ShopCreateCategory = () => {
     };
   }, []);
 
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Vui lòng chọn ảnh có kích thước dưới 5MB!");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setImageUrl(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const resetForm = () => {
+    setTitle("");
+    setSubTitle("");
+    setImageUrl("");
+    setImageType("device");
+  };
+
   const handleCreateCategory = (e) => {
     e.preventDefault();
     try {
@@ -36,9 +59,7 @@ const ShopCreateCategory = () => {
         image_Url: imageUrl,
       });
       toast.success("Tạo danh mục mới thành công!");
-      setTitle("");
-      setSubTitle("");
-      setImageUrl("");
+      resetForm();
       setOpenModal(false);
     } catch (err) {
       toast.error(err.message || "Có lỗi xảy ra khi tạo danh mục!");
@@ -67,7 +88,10 @@ const ShopCreateCategory = () => {
           </p>
         </div>
         <button
-          onClick={() => setOpenModal(true)}
+          onClick={() => {
+            resetForm();
+            setOpenModal(true);
+          }}
           className="bg-[#ee4d2d] hover:bg-[#d73211] text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition-colors cursor-pointer w-fit"
         >
           <AiOutlinePlusCircle size={20} />
@@ -172,21 +196,108 @@ const ShopCreateCategory = () => {
                 />
               </div>
 
+              {/* Image Source Type Tabs */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Link Ảnh Minh Họa (URL)</label>
-                <input
-                  type="url"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://example.com/image.jpg"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#ee4d2d] text-sm"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh Minh Họa Danh Mục</label>
+                <div className="flex items-center gap-2 mb-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageType("device");
+                      setImageUrl("");
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer border ${
+                      imageType === "device"
+                        ? "bg-orange-50 border-[#ee4d2d] text-[#ee4d2d]"
+                        : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    <AiOutlineCamera size={16} />
+                    <span>Tải từ thiết bị</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageType("url");
+                      setImageUrl("");
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer border ${
+                      imageType === "url"
+                        ? "bg-orange-50 border-[#ee4d2d] text-[#ee4d2d]"
+                        : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    <AiOutlineLink size={16} />
+                    <span>Dùng Link (URL)</span>
+                  </button>
+                </div>
+
+                {imageType === "device" ? (
+                  <div>
+                    <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                      <div className="flex flex-col items-center justify-center pt-3 pb-3">
+                        <AiOutlineCamera className="w-8 h-8 mb-1 text-gray-400" />
+                        <p className="text-xs text-gray-500 font-medium">Nhấp để chọn ảnh từ máy tính/thiết bị</p>
+                        <p className="text-[11px] text-gray-400 mt-0.5">PNG, JPG, WEBP (Tối đa 5MB)</p>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      type="url"
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      placeholder="https://example.com/danh-muc-anh.jpg"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#ee4d2d] text-sm"
+                    />
+                  </div>
+                )}
+
+                {/* Preview Box */}
+                {imageUrl && (
+                  <div className="mt-3 p-2 bg-gray-50 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={imageUrl}
+                        alt="Preview"
+                        className="w-12 h-12 object-cover rounded-md border border-gray-200"
+                        onError={(e) => {
+                          e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                        }}
+                      />
+                      <div>
+                        <p className="text-xs font-semibold text-gray-700">Xem trước ảnh</p>
+                        <p className="text-[11px] text-gray-500">
+                          {imageType === "device" ? "Ảnh từ thiết bị" : "Đường dẫn URL"}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl("")}
+                      className="text-xs text-red-500 hover:text-red-700 font-medium cursor-pointer"
+                    >
+                      Xóa ảnh
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 mt-6">
                 <button
                   type="button"
-                  onClick={() => setOpenModal(false)}
+                  onClick={() => {
+                    resetForm();
+                    setOpenModal(false);
+                  }}
                   className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg font-medium cursor-pointer"
                 >
                   Hủy

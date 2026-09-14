@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { HiOutlineUserGroup } from "../../../Assests/phosphorIcons";
 import { BsHandbag } from "../../../Assests/phosphorIcons";
 import { MdOutlineLocalOffer } from "../../../Assests/phosphorIcons";
-import { AiOutlineSetting } from "../../../Assests/phosphorIcons";
+import { AiOutlineSetting, TfiGallery } from "../../../Assests/phosphorIcons";
 
 const AdminSideBar = ({ active }) => {
   const menuItems = [
@@ -52,6 +52,12 @@ const AdminSideBar = ({ active }) => {
       name: "Yêu cầu rút tiền",
       path: "/admin-withdraw-request",
       icon: CiMoneyBill,
+    },
+    {
+      id: 9,
+      name: "Quản lý Banners",
+      path: "/admin-banners",
+      icon: TfiGallery,
     },
     {
       id: 8,

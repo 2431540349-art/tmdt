@@ -10,28 +10,38 @@ export {
   AiFillStar,
   AiOutlineArrowRight,
   AiOutlineCamera,
+  AiOutlineCheckCircle,
+  AiOutlineClockCircle,
   AiOutlineDelete,
   AiOutlineEye,
   AiOutlineEyeInvisible,
+  AiOutlineFire,
   AiOutlineFolderAdd,
   AiOutlineGift,
   AiOutlineHeart,
+  AiOutlineLeft,
+  AiOutlineLink,
   AiOutlineLogin,
   AiOutlineMessage,
   AiOutlineMoneyCollect,
   AiOutlinePlusCircle,
+  AiOutlineRight,
   AiOutlineSearch,
   AiOutlineSend,
   AiOutlineSetting,
+  AiOutlineShareAlt,
   AiOutlineShoppingCart,
   AiOutlineStar,
+  AiOutlineThunderbolt,
 } from "react-icons/ai";
 
 export {
   BsCartPlus,
   BsFillBagFill,
   BsHandbag,
+  BsLightningChargeFill,
   BsPencil,
+  BsShieldCheck,
   BsStarHalf,
 } from "react-icons/bs";
 
@@ -39,7 +49,7 @@ export { BiMessageSquareDetail, BiMenuAltLeft } from "react-icons/bi";
 
 export { CiMoneyBill, CiSettings } from "react-icons/ci";
 
-export { FiPackage, FiShoppingBag } from "react-icons/fi";
+export { FiPackage, FiRefreshCw, FiShield, FiShoppingBag, FiTruck } from "react-icons/fi";
 
 export { GrWorkshop } from "react-icons/gr";
 
@@ -48,13 +58,14 @@ export {
   HiOutlineReceiptRefund,
   HiOutlineShoppingBag,
   HiOutlineUserGroup,
+  HiOutlineLocationMarker,
   HiPlus,
 } from "react-icons/hi";
 
 export { CgProfile } from "react-icons/cg";
 
 export { IoIosArrowDown, IoIosArrowForward } from "react-icons/io";
-export { IoBagHandleOutline } from "react-icons/io5";
+export { IoBagHandleOutline, IoLocationOutline } from "react-icons/io5";
 
 export {
   MdBorderClear,

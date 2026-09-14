@@ -1,14 +1,21 @@
 const mongoose = require("mongoose");
 
-const connectDatabase = () => {
-  mongoose
-    .connect(process.env.DB_URL, {
+const connectDatabase = async () => {
+  const mongoUri = process.env.DB_URL || "mongodb://127.0.0.1:27017/multivendor";
+
+  try {
+    const data = await mongoose.connect(mongoUri, {
       useNewUrlParser: true,
       useUnifiedTopology: true,
-    })
-    .then((data) => {
-      console.log(`mongod connected with server: ${data.connection.host}`);
     });
+
+    console.log(`mongod connected with server: ${data.connection.host}`);
+  } catch (error) {
+    console.error("MongoDB connection failed:", error.message);
+    console.error(
+      "Please check backend/config/.env or run a local MongoDB instance on mongodb://127.0.0.1:27017/multivendor"
+    );
+  }
 };
 
 module.exports = connectDatabase;

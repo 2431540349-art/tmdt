@@ -32,6 +32,21 @@ const productSchema = new mongoose.Schema({
       type: String,
     },
   ],
+  brand: {
+    type: String,
+  },
+  warranty: {
+    type: String,
+  },
+  origin: {
+    type: String,
+  },
+  highlights: {
+    type: String,
+  },
+  specifications: {
+    type: Object,
+  },
 
   reviews: [
     {

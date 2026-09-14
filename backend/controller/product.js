@@ -20,10 +20,21 @@ router.post(
       if (!shop) {
         return next(new ErrorHandler("Shop Id is invalid!", 400));
       } else {
-        const files = req.files;
-        const imageUrls = files.map((file) => `${file.filename}`);
+        const files = req.files || [];
+        let imageUrls = files.map((file) => `${file.filename}`);
 
         const productData = req.body;
+        if (productData.images) {
+          const bodyImgs = Array.isArray(productData.images)
+            ? productData.images
+            : [productData.images];
+          bodyImgs.forEach((img) => {
+            if (typeof img === "string" && img.trim() !== "") {
+              imageUrls.push(img.trim());
+            }
+          });
+        }
+
         productData.images = imageUrls;
         productData.shop = shop;
 
