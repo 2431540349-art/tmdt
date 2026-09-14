@@ -296,9 +296,13 @@ const MessageList = ({
     >
       <div className="relative">
         <img
-          src={`${backend_url}${userData?.avatar}`}
+          src={
+            user?.avatar?.startsWith("http") || user?.avatar?.startsWith("data:")
+              ? user?.avatar
+              : `${backend_url}${user?.avatar}`
+          }
           alt=""
-          className="w-[50px] h-[50px] rounded-full"
+          className="w-[50px] h-[50px] rounded-full object-cover"
         />
         {online ? (
           <div className="w-[12px] h-[12px] bg-green-400 rounded-full absolute top-[2px] right-[2px]" />

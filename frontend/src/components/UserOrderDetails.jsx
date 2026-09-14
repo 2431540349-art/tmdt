@@ -112,7 +112,7 @@ const UserOrderDetails = () => {
               <div className="w-full">
                 <h5 className="pl-3 text-[20px]">{item.name}</h5>
                 <h5 className="pl-3 text-[20px] text-[#00000091]">
-                  US${item.discountPrice} x {item.qty}
+                  {Number(item.discountPrice).toLocaleString("vi-VN")} ₫ x {item.qty}
                 </h5>
               </div>
               {!item.isReviewed && data?.status === "Delivered" ? (
@@ -151,7 +151,7 @@ const UserOrderDetails = () => {
               <div>
                 <div className="pl-3 text-[20px]">{selectedItem?.name}</div>
                 <h4 className="pl-3 text-[20px]">
-                  US${selectedItem?.discountPrice} x {selectedItem?.qty}
+                  {Number(selectedItem?.discountPrice || 0).toLocaleString("vi-VN")} ₫ x {selectedItem?.qty}
                 </h4>
               </div>
             </div>
@@ -216,7 +216,7 @@ const UserOrderDetails = () => {
 
       <div className="border-t w-full text-right">
         <h5>
-          Tổng tiền: <strong>US${data?.totalPrice}</strong>
+          Tổng tiền: <strong>{Number(data?.totalPrice || 0).toLocaleString("vi-VN")} ₫</strong>
         </h5>
       </div>
       <br />

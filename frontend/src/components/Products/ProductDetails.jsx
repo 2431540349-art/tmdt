@@ -569,11 +569,11 @@ const ProductDetails = ({ data }) => {
                 <div className="bg-orange-50/60 p-4 rounded-xl border border-orange-100">
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-3xl font-extrabold text-[#ee4d2d]">
-                      {currentPrice}$
+                      {currentPrice ? Number(currentPrice).toLocaleString("vi-VN") : 0} ₫
                     </span>
                     {data.originalPrice && (
                       <span className="text-sm text-gray-400 line-through">
-                        {data.originalPrice}$
+                        {Number(data.originalPrice).toLocaleString("vi-VN")} ₫
                       </span>
                     )}
                     {discountPercent && (
@@ -601,7 +601,7 @@ const ProductDetails = ({ data }) => {
                         <p className="text-gray-800 font-bold">Gói Dịch Vụ 1 (Bảo hành 24 tháng)</p>
                         <p className="text-[11px] text-gray-500 mt-0.5">Bảo hành nhà sản xuất tiêu chuẩn</p>
                       </div>
-                      <span className="text-[#ee4d2d] font-bold">{data.discountPrice}$</span>
+                      <span className="text-[#ee4d2d] font-bold">{data.discountPrice ? Number(data.discountPrice).toLocaleString("vi-VN") : 0} ₫</span>
                     </div>
 
                     <div
@@ -616,7 +616,7 @@ const ProductDetails = ({ data }) => {
                         <p className="text-gray-800 font-bold">Gói Dịch Vụ 2 (Bảo hành 1 đổi 1 tại nhà)</p>
                         <p className="text-[11px] text-gray-500 mt-0.5">Hỗ trợ kỹ thuật tận nơi 24/7</p>
                       </div>
-                      <span className="text-[#ee4d2d] font-bold">{Math.round(data.discountPrice * 1.08)}$</span>
+                      <span className="text-[#ee4d2d] font-bold">{data.discountPrice ? Math.round(data.discountPrice * 1.08).toLocaleString("vi-VN") : 0} ₫</span>
                     </div>
                   </div>
                 </div>
@@ -749,7 +749,7 @@ const ProductDetails = ({ data }) => {
                           <p className="font-semibold text-gray-800 truncate group-hover:text-[#ee4d2d] transition-colors">
                             {item.name}
                           </p>
-                          <p className="font-bold text-[#ee4d2d] mt-0.5">{item.discountPrice}$</p>
+                          <p className="font-bold text-[#ee4d2d] mt-0.5">{item.discountPrice ? Number(item.discountPrice).toLocaleString("vi-VN") : 0} ₫</p>
                         </div>
                       </Link>
                     ))}
@@ -787,7 +787,7 @@ const ProductDetails = ({ data }) => {
                     </h4>
                   </div>
                   <div className="mt-2 pt-2 border-t border-gray-200/60 flex items-center justify-between">
-                    <span className="font-bold text-[#ee4d2d] text-sm">{item.discountPrice}$</span>
+                    <span className="font-bold text-[#ee4d2d] text-sm">{item.discountPrice ? Number(item.discountPrice).toLocaleString("vi-VN") : 0} ₫</span>
                     <span className="text-[10px] text-gray-500 bg-white px-2 py-0.5 rounded border border-gray-200">
                       Xem ngay
                     </span>

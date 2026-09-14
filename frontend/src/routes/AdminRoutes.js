@@ -6,6 +6,7 @@ import AdminDashboardProducts from "../pages/AdminDashboardProducts";
 import AdminDashboardEvents from "../pages/AdminDashboardEvents";
 import AdminDashboardWithdraw from "../pages/AdminDashboardWithdraw";
 import AdminDashboardBanners from "../pages/AdminDashboardBanners";
+import AdminDashboardCategories from "../pages/AdminDashboardCategories";
 
 export {
   AdminDashboardPage,
@@ -16,4 +17,5 @@ export {
   AdminDashboardEvents,
   AdminDashboardWithdraw,
   AdminDashboardBanners,
+  AdminDashboardCategories,
 };

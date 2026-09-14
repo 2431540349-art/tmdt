@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import styles from "../../styles/styles";
 import { productData, categoriesData } from "../../static/data";
 import {
   AiOutlineHeart,
   AiOutlineSearch,
   AiOutlineShoppingCart,
+  AiOutlineShop,
   IoIosArrowDown,
   IoIosArrowForward,
   IoLocationOutline,
@@ -60,6 +61,7 @@ const VIETNAM_PROVINCES = [
 ];
 
 const Header = ({ activeHeading }) => {
+  const navigate = useNavigate();
   const { isSeller } = useSelector((state) => state.seller);
   const { cart } = useSelector((state) => state.cart);
   const { wishlist } = useSelector((state) => state.wishlist);
@@ -92,6 +94,11 @@ const Header = ({ activeHeading }) => {
     const term = e.target.value;
     setSearchTerm(term);
 
+    if (!term.trim()) {
+      setSearchData(null);
+      return;
+    }
+
     // Filter products
     const filteredProducts =
       allProducts &&
@@ -99,6 +106,14 @@ const Header = ({ activeHeading }) => {
         product.name.toLowerCase().includes(term.toLowerCase())
       );
     setSearchData(filteredProducts);
+  };
+
+  const handleSearchSubmit = (e) => {
+    if (e) e.preventDefault();
+    if (searchTerm.trim()) {
+      navigate(`/products?search=${encodeURIComponent(searchTerm.trim())}`);
+      setSearchData(null);
+    }
   };
 
   window.addEventListener("scroll", () => {
@@ -161,66 +176,110 @@ const Header = ({ activeHeading }) => {
 
       {/* Main Header */}
       <div className={`${active ? "fixed top-0 left-0 z-50 shadow-md" : ""} bg-shopee-orange w-full hidden 800px:block pb-4 transition-all duration-300`}>
-        <div className={`${styles.section} flex items-center justify-between pt-4 pb-2`}>
+        <div className={`${styles.section} flex items-center justify-between pt-4 pb-2 gap-4`}>
           {/* Logo */}
-          <Link to="/" className="w-[20%]">
+          <Link to="/" className="shrink-0">
              <h1 className="text-white text-4xl font-bold tracking-wider">Shopee</h1>
           </Link>
 
-          {/* Search */}
-          <div className="w-[60%] flex flex-col relative">
-             <div className="flex bg-white rounded-[2px] p-1 shadow-sm">
-                <input
-                  type="text"
-                  placeholder="Tìm kiếm sản phẩm..."
-                  value={searchTerm}
-                  onChange={handleSearchChange}
-                  className="flex-1 h-[34px] px-3 outline-none text-black text-sm"
-                />
-                <button className="bg-shopee-orange w-[60px] h-[34px] flex items-center justify-center rounded-[2px] hover:bg-[#d73f22] transition-colors">
-                  <AiOutlineSearch size={20} color="white" />
-                </button>
-             </div>
-             {
-              searchData && searchData.length !== 0 ? (
-                <div className="absolute top-[44px] left-0 w-full min-h-[30vh] bg-white shadow-md z-[9] rounded-sm p-2">
-                  {searchData &&
-                    searchData.map((i, index) => {
-                      return (
-                        <Link to={`/product/${i._id}`} key={index}>
-                          <div className="w-full flex items-center p-2 hover:bg-gray-50 cursor-pointer">
-                            <img
-                              src={`${backend_url}${i.images[0]}`}
-                              alt="img"
-                              className="w-[40px] h-[40px] mr-[10px] object-cover"
-                            />
-                            <h1 className="text-sm text-gray-800">{i.name}</h1>
-                          </div>
-                        </Link>
-                      );
-                    })}
+          {/* Search & Cart Bar Row */}
+          <div className="flex-1 max-w-[68%] flex items-start gap-6">
+             {/* Search */}
+             <div className="flex-1 flex flex-col relative">
+                <form onSubmit={handleSearchSubmit} className="flex bg-white rounded-[2px] p-1 shadow-sm">
+                   <input
+                     type="text"
+                     placeholder="Tìm kiếm sản phẩm trên Shopee..."
+                     value={searchTerm}
+                     onChange={handleSearchChange}
+                     onKeyDown={(e) => e.key === "Enter" && handleSearchSubmit(e)}
+                     className="flex-1 h-[34px] px-3 outline-none text-black text-sm"
+                   />
+                   <button
+                     type="submit"
+                     onClick={handleSearchSubmit}
+                     title="Nhấp để tìm kiếm"
+                     className="bg-shopee-orange w-[60px] h-[34px] flex items-center justify-center rounded-[2px] hover:bg-[#d73f22] transition-colors cursor-pointer"
+                   >
+                     <AiOutlineSearch size={20} color="white" />
+                   </button>
+                </form>
+                {
+                 searchData && searchData.length !== 0 ? (
+                   <div className="absolute top-[44px] left-0 w-full max-h-[60vh] overflow-y-auto bg-white shadow-xl z-[99] rounded-b-md p-2 border border-gray-100 divide-y divide-gray-50">
+                     {searchData &&
+                       searchData.map((i, index) => {
+                         return (
+                           <Link
+                             to={`/product/${i._id}`}
+                             key={index}
+                             onClick={() => {
+                               setSearchData(null);
+                               setSearchTerm("");
+                             }}
+                             className="block"
+                           >
+                             <div className="w-full flex items-center p-2 hover:bg-orange-50/60 rounded transition-colors cursor-pointer gap-3">
+                               <img
+                                 src={`${backend_url}${i.images[0]}`}
+                                 alt={i.name}
+                                 className="w-10 h-10 object-cover rounded border border-gray-200 shrink-0"
+                                 onError={(e) => {
+                                   e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                                 }}
+                               />
+                               <div className="flex-1 min-w-0">
+                                 <h1 className="text-xs font-semibold text-gray-800 line-clamp-1 hover:text-[#ee4d2d]">
+                                   {i.name}
+                                 </h1>
+                                 <p className="text-[11px] text-[#ee4d2d] font-normal mt-0.5">
+                                   {Number(i.discountPrice || i.originalPrice || 0).toLocaleString("vi-VN")} ₫
+                                 </p>
+                               </div>
+                             </div>
+                           </Link>
+                         );
+                       })}
+                   </div>
+                 ) : null
+                }
+                {/* Small links below search */}
+                <div className="flex items-center gap-3 mt-2 text-white/90 text-[12px]">
+                  <Link to="/products?category=Áo" className="hover:text-white">Áo Thun</Link>
+                  <Link to="/products?category=Giày" className="hover:text-white">Giày</Link>
+                  <Link to="/products?category=Quần" className="hover:text-white">Quần</Link>
+                  <Link to="/products?category=Ốp" className="hover:text-white">Ốp Lưng</Link>
+                  <Link to="/products?category=Dép" className="hover:text-white">Dép</Link>
+                  <Link to="/products?category=Túi" className="hover:text-white">Túi Xách</Link>
                 </div>
-              ) : null
-             }
-             {/* Small links below search */}
-             <div className="flex items-center gap-3 mt-2 text-white/90 text-[12px]">
-               <Link to="/products?category=Áo" className="hover:text-white">Áo Thun</Link>
-               <Link to="/products?category=Giày" className="hover:text-white">Giày</Link>
-               <Link to="/products?category=Quần" className="hover:text-white">Quần</Link>
-               <Link to="/products?category=Ốp" className="hover:text-white">Ốp Lưng</Link>
-               <Link to="/products?category=Dép" className="hover:text-white">Dép</Link>
-               <Link to="/products?category=Túi" className="hover:text-white">Túi Xách</Link>
+             </div>
+
+             {/* Cart Icon Directly Next To Search Bar */}
+             <div
+               className="relative cursor-pointer shrink-0 pt-1.5 hover:scale-105 transition-transform"
+               onClick={() => setOpenCart(true)}
+               title="Giỏ hàng"
+             >
+                <AiOutlineShoppingCart size={34} color="white" />
+                <span className="absolute -top-1 -right-2 rounded-full bg-white border border-shopee-orange px-1.5 py-0.5 text-shopee-orange font-normal text-[11px] leading-none text-center min-w-[20px] shadow-sm">
+                  {cart && cart.length}
+                </span>
              </div>
           </div>
 
-          {/* Cart */}
-          <div className="w-[20%] flex items-center justify-center">
-             <div className="relative cursor-pointer" onClick={() => setOpenCart(true)}>
-               <AiOutlineShoppingCart size={32} color="white" />
-               <span className="absolute -top-2 -right-3 rounded-[40px] bg-white border-[1px] border-shopee-orange px-[6px] py-[1px] text-shopee-orange font-bold text-[12px] leading-tight text-center min-w-[24px]">
-                 {cart && cart.length}
-               </span>
-             </div>
+          {/* Right Action: Shop Channel Icon Button */}
+          <div className="flex items-center gap-4 shrink-0 pb-3">
+             <Link
+               to={`${isSeller ? "/dashboard" : "/shop-create"}`}
+               className="flex items-center gap-2 bg-white/20 hover:bg-white/30 text-white px-3.5 py-2 rounded-[2px] border border-white/30 transition-all shadow-xs group cursor-pointer"
+               title={isSeller ? "Vào Kênh Người Bán" : "Trở thành Người bán Shopee"}
+             >
+               <AiOutlineShop size={22} className="text-white group-hover:scale-110 transition-transform" />
+               <div className="hidden 1000px:flex flex-col text-left leading-none">
+                 <span className="text-[10px] text-white/80 font-medium">Kênh Shop</span>
+                 <span className="text-[12px] font-bold tracking-tight">{isSeller ? "Quản Lý Shop" : "Bán Hàng"}</span>
+               </div>
+             </Link>
           </div>
         </div>
       </div>

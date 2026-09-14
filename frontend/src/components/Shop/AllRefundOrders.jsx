@@ -77,7 +77,7 @@ const AllRefundOrders = () => {
             row.push({
                 id: item._id,
                 itemsQty: item.cart.length,
-                total: "US$ " + item.totalPrice,
+                total: (item.totalPrice ? Number(item.totalPrice).toLocaleString("vi-VN") : 0) + " ₫",
                 status: item.status,
             });
         });

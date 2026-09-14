@@ -49,6 +49,7 @@ import {
   AdminDashboardEvents,
   AdminDashboardWithdraw,
   AdminDashboardBanners,
+  AdminDashboardCategories,
 } from "./routes/AdminRoutes";
 
 import { ToastContainer, toast } from "react-toastify";
@@ -350,6 +351,14 @@ const App = () => {
           element={
             <ProtectedAdminRoute>
               <AdminDashboardBanners />
+            </ProtectedAdminRoute>
+          }
+        />
+        <Route
+          path="/admin-categories"
+          element={
+            <ProtectedAdminRoute>
+              <AdminDashboardCategories />
             </ProtectedAdminRoute>
           }
         />

@@ -71,7 +71,7 @@ const CategoryCampaignBlock = ({ title, categoryName, bannerTitle, bannerDesc, b
             <div className="lg:col-span-8">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 h-full">
                 {displayList.map((item, index) => (
-                  <ProductCard data={item} key={index} />
+                  <ProductCard data={item} key={index} showBuyNow={true} />
                 ))}
               </div>
             </div>

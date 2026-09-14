@@ -8,10 +8,12 @@ import {
 export {
   AiFillHeart,
   AiFillStar,
+  AiOutlineAppstore,
   AiOutlineArrowRight,
   AiOutlineCamera,
   AiOutlineCheckCircle,
   AiOutlineClockCircle,
+  AiOutlineDashboard,
   AiOutlineDelete,
   AiOutlineEdit,
   AiOutlineEye,
@@ -25,12 +27,14 @@ export {
   AiOutlineLogin,
   AiOutlineMessage,
   AiOutlineMoneyCollect,
+  AiOutlinePlus,
   AiOutlinePlusCircle,
   AiOutlineRight,
   AiOutlineSearch,
   AiOutlineSend,
   AiOutlineSetting,
   AiOutlineShareAlt,
+  AiOutlineShop,
   AiOutlineShoppingCart,
   AiOutlineStar,
   AiOutlineThunderbolt,
@@ -50,7 +54,7 @@ export { BiMessageSquareDetail, BiMenuAltLeft } from "react-icons/bi";
 
 export { CiMoneyBill, CiSettings } from "react-icons/ci";
 
-export { FiPackage, FiRefreshCw, FiShield, FiShoppingBag, FiTruck } from "react-icons/fi";
+export { FiPackage, FiRefreshCw, FiShield, FiShoppingBag, FiTruck, FiCreditCard, FiCheckCircle, FiMapPin, FiTag, FiPercent, FiChevronRight, FiInfo, FiEdit, FiMail, FiPhoneCall, FiUserCheck, FiClock, FiBox, FiMessageSquare, FiArrowLeft, FiStar, FiDollarSign, FiAward, FiSmartphone, FiCoffee, FiPlusCircle } from "react-icons/fi";
 
 export { GrWorkshop } from "react-icons/gr";
 

@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { HiOutlineUserGroup } from "../../../Assests/phosphorIcons";
 import { BsHandbag } from "../../../Assests/phosphorIcons";
 import { MdOutlineLocalOffer } from "../../../Assests/phosphorIcons";
-import { AiOutlineSetting, TfiGallery } from "../../../Assests/phosphorIcons";
+import { AiOutlineSetting, TfiGallery, AiOutlineAppstore } from "../../../Assests/phosphorIcons";
 
 const AdminSideBar = ({ active }) => {
   const menuItems = [
@@ -54,6 +54,12 @@ const AdminSideBar = ({ active }) => {
       icon: CiMoneyBill,
     },
     {
+      id: 10,
+      name: "Danh mục sản phẩm",
+      path: "/admin-categories",
+      icon: AiOutlineAppstore,
+    },
+    {
       id: 9,
       name: "Quản lý Banners",
       path: "/admin-banners",
@@ -80,22 +86,22 @@ const AdminSideBar = ({ active }) => {
         const isActive = active === item.id;
 
         return (
-          <div key={item.id} className="w-full px-2 py-1">
+          <div key={item.id} className="w-full px-2 py-0.5">
             <Link
               to={item.path}
               className={`w-full flex items-center px-3 py-3 rounded-lg transition-all duration-200 ${
                 isActive
-                  ? "bg-[#fff2ee] text-[#ee4d2d] font-semibold shadow-xs"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 font-normal"
+                  ? "bg-orange-50 text-[#ee4d2d] font-bold shadow-2xs border-l-4 border-l-[#ee4d2d]"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 font-medium"
               }`}
             >
               <Icon
-                size={22}
+                size={20}
                 color={isActive ? "#ee4d2d" : "#666"}
-                className="transition-colors"
+                className="transition-colors shrink-0"
               />
               <h5
-                className={`hidden 800px:block pl-3 text-[15px] leading-none ${
+                className={`hidden 800px:block pl-3 text-[14px] leading-none ${
                   isActive ? "text-[#ee4d2d]" : "text-gray-700"
                 }`}
               >

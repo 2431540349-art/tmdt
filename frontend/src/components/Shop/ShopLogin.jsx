@@ -1,156 +1,210 @@
-import React, { useState } from 'react'
+import React, { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "../../Assests/phosphorIcons";
-import styles from "../../styles/styles";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { getErrorMessage, server } from "../../server";
 import { toast } from "react-toastify";
-
+import ShopeeAuthHeader from "../Layout/ShopeeAuthHeader";
+import ShopeeAuthFooter from "../Layout/ShopeeAuthFooter";
+import { FaStore, FaChartLine, FaBoxOpen } from "react-icons/fa";
 
 const ShopLogin = () => {
-    const navigate = useNavigate()
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("")
-    const [visible, setVisible] = useState(false)
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
+    await axios
+      .post(
+        `${server}/shop/login-shop`,
+        {
+          email,
+          password,
+        },
+        { withCredentials: true }
+      )
+      .then((res) => {
+        toast.success("Đăng nhập Kênh Người Bán thành công!");
+        navigate("/dashboard");
+        window.location.reload(true);
+      })
+      .catch((err) => {
+        toast.error(getErrorMessage(err));
+      });
+  };
 
+  return (
+    <div className="min-h-screen flex flex-col justify-between bg-[#f5f5f5] font-sans">
+      {/* Shopee Auth Top Bar */}
+      <ShopeeAuthHeader title="Kênh Người Bán" />
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        await axios
-            .post(
-                `${server}/shop/login-shop`,
-                {
-                    email,
-                    password,
-                },
-                { withCredentials: true }
-            ).then((res) => {
-                toast.success("Đăng nhập thành công!")
-                navigate("/dashboard")
-                window.location.reload(true);
-            })
-            .catch((err) => {
-                toast.error(getErrorMessage(err));
-            });
-    };
-
-    return (
-        <div className='min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8'>
-            <div className='sm:mx-auto sm:w-full sm:max-w-md'>
-                <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                    Đăng nhập vào cửa hàng
-                </h2>
+      {/* Main Red Hero Container */}
+      <div className="w-full bg-[#ee4d2d] bg-gradient-to-r from-[#f53d2d] via-[#ee4d2d] to-[#ff5722] py-10 md:py-16 px-4 flex items-center justify-center flex-grow min-h-[580px]">
+        <div className="max-w-[1040px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          
+          {/* Left Column: Shopee Seller Centre Graphic */}
+          <div className="lg:col-span-7 hidden lg:flex flex-col items-center justify-center text-white text-center pr-6">
+            <div className="w-36 h-36 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center border-4 border-white/20 shadow-2xl mb-6">
+              <FaStore className="text-6xl text-white drop-shadow-md" />
             </div>
-            <div className='mt-8 sm:mx-auto sw:w-full sm:max-w-md'>
-                <div className='bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10'>
-                    <form className='space-y-6' onSubmit={handleSubmit} >
-                        {/* Email */}
-                        <div>
-                            <label htmlFor="email"
-                                className='block text-sm font-medium text-gray-700'
-                            >
-                                Địa chỉ email
-                            </label>
-                            <div className='mt-1'>
-                                <input type="email"
-                                    name='email'
-                                    autoComplete='email'
-                                    required
-                                    placeholder='Vui lòng nhập email hợp lệ'
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    className='appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm'
-                                />
+            <h1 className="text-3xl font-extrabold tracking-tight drop-shadow-sm">
+              Shopee Kênh Người Bán
+            </h1>
+            <p className="text-base font-medium text-white/90 max-w-[460px] mt-3 leading-relaxed">
+              Bán hàng chuyên nghiệp, quản lý đơn hàng thông minh và bứt phá doanh thu cùng hàng triệu người mua toàn quốc!
+            </p>
 
-                            </div>
-                        </div>
-                        {/* Password */}
-                        <div>
-                            <label htmlFor="password"
-                                className='block text-sm font-medium text-gray-700'
-                            >
-                                Mật khẩu
-                            </label>
-                            <div className='mt-1 relative'>
-                                <input type={visible ? "text" : "password"}
-                                    name='password'
-                                    autoComplete='password'
-                                    required
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className='appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm'
-                                />
-                                {visible ? (
-                                    <AiOutlineEye
-                                        className="absolute right-2 top-2 cursor-pointer"
-                                        size={25}
-                                        onClick={() => setVisible(false)}
-                                    />
-                                ) : (
-                                    <AiOutlineEyeInvisible
-                                        className="absolute right-2 top-2 cursor-pointer"
-                                        size={25}
-                                        onClick={() => setVisible(true)}
-                                    />
-                                )}
+            {/* Highlights */}
+            <div className="grid grid-cols-3 gap-4 mt-8 w-full max-w-[480px] text-xs text-white/90">
+              <div className="bg-white/10 p-3 rounded border border-white/10 flex flex-col items-center gap-1.5">
+                <FaChartLine className="text-lg text-yellow-300" />
+                <span className="font-bold">Doanh Thu Cao</span>
+              </div>
+              <div className="bg-white/10 p-3 rounded border border-white/10 flex flex-col items-center gap-1.5">
+                <FaBoxOpen className="text-lg text-yellow-300" />
+                <span className="font-bold">Đơn Hàng Tốc Độ</span>
+              </div>
+              <div className="bg-white/10 p-3 rounded border border-white/10 flex flex-col items-center gap-1.5">
+                <FaStore className="text-lg text-yellow-300" />
+                <span className="font-bold">Quản Lý Dễ Dàng</span>
+              </div>
+            </div>
+          </div>
 
-                            </div>
-                        </div>
-                        {/* password end */}
+          {/* Right Column: White Seller Login Card */}
+          <div className="lg:col-span-5 w-full">
+            <div className="bg-white rounded-sm shadow-2xl p-6 sm:p-8 w-full max-w-[400px] mx-auto relative overflow-hidden">
+              
+              {/* Badge Header */}
+              <div className="inline-block bg-orange-100 text-[#ee4d2d] text-xs font-bold px-2.5 py-1 rounded-full mb-3">
+                Shopee Seller Centre
+              </div>
 
-                        <div className={`${styles.noramlFlex} justify-between`}>
-                            <div className={`${styles.noramlFlex}`}>
-                                <input
-                                    type="checkbox"
-                                    name="remember-me"
-                                    id="remember-me"
-                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                />
-                                <label
-                                    htmlFor="remember-me"
-                                    className="ml-2 block text-sm text-gray-900"
-                                >
-                                    Ghi nhớ tôi
-                                </label>
-                            </div>
-                            <div className='text-sm'>
-                                <a
-                                    href=".forgot-password"
-                                    className="font-medium text-blue-600 hover:text-blue-500"
-                                >
-                                    Quên mật khẩu?
-                                </a>
-                            </div>
-                        </div>
-                        <div>
-                            <button
-                                type='submit'
-                                className=' className="group relative w-full h-[40px] flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"'
-                            >
-                                Gửi
-                            </button>
-                        </div>
+              {/* Title */}
+              <h2 className="text-xl font-bold text-gray-800 mb-6">
+                Đăng nhập Kênh Người Bán
+              </h2>
 
-                        <div className={`${styles.noramlFlex} w-full`} >
-                            <h4>Chưa có tài khoản</h4>
-                            <Link to="/shop-create" className="text-blue-600 pl-2">
-                                Đăng ký
-                            </Link>
-                        </div>
-                    </form>
+              <form className="space-y-4" onSubmit={handleSubmit}>
+                {/* Email */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Email tài khoản Shop
+                  </label>
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    required
+                    placeholder="Email người bán đăng ký"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3.5 py-3 border border-gray-300 rounded-sm text-sm placeholder-gray-400 focus:outline-none focus:border-gray-500 focus:ring-1 focus:ring-gray-400 transition"
+                  />
                 </div>
+
+                {/* Password */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Mật khẩu
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={visible ? "text" : "password"}
+                      name="password"
+                      autoComplete="current-password"
+                      required
+                      placeholder="Mật khẩu Shop"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-3.5 py-3 border border-gray-300 rounded-sm text-sm placeholder-gray-400 focus:outline-none focus:border-gray-500 focus:ring-1 focus:ring-gray-400 transition pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setVisible(!visible)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
+                    >
+                      {visible ? (
+                        <AiOutlineEye size={20} />
+                      ) : (
+                        <AiOutlineEyeInvisible size={20} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Remember & Forgot */}
+                <div className="flex items-center justify-between pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-gray-600 font-normal">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-4 h-4 text-[#ee4d2d] border-gray-300 rounded focus:ring-0 accent-[#ee4d2d]"
+                    />
+                    <span>Duy trì đăng nhập</span>
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs text-[#0055aa] hover:underline font-medium"
+                  >
+                    Quên mật khẩu?
+                  </Link>
+                </div>
+
+                {/* Submit Button */}
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    className="w-full bg-[#ee4d2d] hover:bg-[#f05333] active:bg-[#e03c1c] text-white py-3 rounded-sm text-sm font-bold uppercase tracking-wider shadow-sm transition duration-200"
+                  >
+                    ĐĂNG NHẬP KÊNH NGƯỜI BÁN
+                  </button>
+                </div>
+
+                {/* Terms Disclaimer */}
+                <p className="text-[11px] text-gray-400 text-center mt-4 leading-tight">
+                  Bằng việc đăng nhập, bạn đồng ý với Shopee Kênh Người Bán về{" "}
+                  <a href="https://shopee.vn/legaldoc/termsOfService" target="_blank" rel="noopener noreferrer" className="text-[#ee4d2d] hover:underline">
+                    Điều khoản quy định người bán
+                  </a>
+                </p>
+
+                {/* Bottom Navigation Links */}
+                <div className="text-center pt-4 text-xs text-gray-500 border-t border-gray-100 mt-4 space-y-2">
+                  <div>
+                    <span>Bạn chưa có Shop?</span>{" "}
+                    <Link
+                      to="/shop-create"
+                      className="text-[#ee4d2d] font-bold hover:underline"
+                    >
+                      Đăng ký trở thành Người Bán ngay
+                    </Link>
+                  </div>
+                  <div>
+                    <span>Bạn muốn mua hàng?</span>{" "}
+                    <Link
+                      to="/login"
+                      className="text-gray-700 font-bold hover:underline"
+                    >
+                      Đăng nhập tài khoản Người Mua
+                    </Link>
+                  </div>
+                </div>
+              </form>
             </div>
+          </div>
         </div>
-    )
-}
+      </div>
 
-export default ShopLogin
+      {/* Shopee Auth Footer */}
+      <ShopeeAuthFooter />
+    </div>
+  );
+};
 
-
-
-
-
-
+export default ShopLogin;

@@ -99,7 +99,7 @@ const CartSingle = ({ data, removeFromWishlistHandler, addToCartHandler }) => {
             <h1>{data.name}</h1>
 
             <h4 className="font-[600] pt-3 800px:pt-[3px] text-[17px] text-[#d02222] font-Roboto">
-              US${totalPrice}
+              {Number(totalPrice).toLocaleString("vi-VN")} ₫
             </h4>
           </div>
 

@@ -1,19 +1,22 @@
 import React from "react";
-import styles from "../../styles/styles";
+import Header from "../../components/Layout/Header";
+import Footer from "../../components/Layout/Footer";
 import ShopInfo from "../../components/Shop/ShopInfo";
 import ShopProfileData from "../../components/Shop/ShopProfileData";
 
 const ShopHomePage = () => {
   return (
-    <div className={`${styles.section} bg-[#f5f5f5]`}>
-      <div className="w-full 800px:flex py-10 justify-between">
-        <div className="800px:w-[25%] bg-[#fff] rounded-[4px] shadow-sm 800px:overflow-y-scroll 800px:h-[90vh] 800px:sticky top-10 left-0 z-10">
+    <div>
+      <Header />
+      <div className="w-full bg-[#f5f5f5] min-h-screen pb-12">
+        <div className="w-full max-w-[1200px] mx-auto pt-4 px-2 800px:px-4">
           <ShopInfo isOwner={true} />
-        </div>
-        <div className="800px:w-[72%] mt-5 800px:mt-['unset'] rounded-[4px]">
-          <ShopProfileData isOwner={true} />
+          <div className="mt-4">
+            <ShopProfileData isOwner={true} />
+          </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 };

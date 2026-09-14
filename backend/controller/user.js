@@ -231,9 +231,16 @@ router.put(
     try {
       const existsUser = await User.findById(req.user.id);
 
-      const existAvatarPath = `uploads/${existsUser.avatar}`;
-
-      fs.unlinkSync(existAvatarPath); // Delete Priviuse Image
+      if (existsUser.avatar) {
+        const existAvatarPath = `uploads/${existsUser.avatar}`;
+        if (fs.existsSync(existAvatarPath)) {
+          try {
+            fs.unlinkSync(existAvatarPath);
+          } catch (e) {
+            console.log("Error deleting old avatar:", e);
+          }
+        }
+      }
 
       const fileUrl = path.join(req.file.filename); // new image
 

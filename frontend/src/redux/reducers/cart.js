@@ -1,9 +1,10 @@
 import { createReducer } from "@reduxjs/toolkit";
+import { safeGetItem } from "../../utils/storageHelper";
+
+const savedCart = safeGetItem("cartItems");
 
 const initialState = {
-  cart: localStorage.getItem("cartItems")
-    ? JSON.parse(localStorage.getItem("cartItems"))
-    : [],
+  cart: savedCart ? JSON.parse(savedCart) : [],
 };
 
 export const cartReducer = createReducer(initialState, {

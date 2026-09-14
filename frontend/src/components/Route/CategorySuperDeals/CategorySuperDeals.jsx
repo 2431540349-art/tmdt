@@ -1,23 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import styles from '../../../styles/styles';
 import ProductCard from '../ProductCard/ProductCard';
 import { AiOutlineRight, AiOutlineThunderbolt } from '../../../Assests/phosphorIcons';
+import { getAllCategories } from '../../../utils/categoryHelper';
 
 const CategorySuperDeals = () => {
   const { allProducts } = useSelector((state) => state.products);
   const [activeCategory, setActiveCategory] = useState("TẤT CẢ");
   const [activeFilter, setActiveFilter] = useState("ALL");
+  const [categoriesList, setCategoriesList] = useState([]);
 
-  const categories = [
-    { label: "TẤT CẢ", icon: "🔥" },
-    { label: "MÁY GIẶT", icon: "🧺" },
-    { label: "TỦ LẠNH", icon: "🧊" },
-    { label: "TIVI", icon: "📺" },
-    { label: "ĐIỆN THOẠI", icon: "📲" },
-    { label: "GIA DỤNG", icon: "🍳" },
-  ];
+  useEffect(() => {
+    setCategoriesList(getAllCategories());
+    const handleUpdate = () => setCategoriesList(getAllCategories());
+    window.addEventListener("shopee_categories_updated", handleUpdate);
+    return () => {
+      window.removeEventListener("shopee_categories_updated", handleUpdate);
+    };
+  }, []);
 
   const filterPills = [
     { id: "ALL", label: "Tất cả ưu đãi" },
@@ -58,18 +60,33 @@ const CategorySuperDeals = () => {
 
             {/* Category Tab Pills */}
             <div className="flex items-center gap-1.5 overflow-x-auto w-full 800px:w-auto pb-1 800px:pb-0">
-              {categories.map((cat, idx) => (
+              <button
+                onClick={() => setActiveCategory("TẤT CẢ")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border ${
+                  activeCategory === "TẤT CẢ"
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-white text-gray-700 hover:bg-blue-50 border-gray-200"
+                }`}
+              >
+                🔥 TẤT CẢ
+              </button>
+              {categoriesList.slice(0, 8).map((cat, idx) => (
                 <button
-                  key={idx}
-                  onClick={() => setActiveCategory(cat.label)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 shadow-xs ${
-                    activeCategory === cat.label
-                      ? "bg-blue-600 text-white shadow-md scale-105"
-                      : "bg-white text-gray-700 hover:bg-blue-50 border border-gray-200"
+                  key={cat.id || idx}
+                  onClick={() => setActiveCategory(cat.title)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border flex items-center gap-1.5 ${
+                    activeCategory === cat.title
+                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                      : "bg-white text-gray-700 hover:bg-blue-50 border-gray-200"
                   }`}
                 >
-                  <span>{cat.icon}</span>
-                  <span>{cat.label}</span>
+                  <img
+                    src={cat.image_Url}
+                    alt=""
+                    className="w-4 h-4 object-cover rounded"
+                    onError={(e) => { e.target.style.display = "none"; }}
+                  />
+                  <span>{cat.title}</span>
                 </button>
               ))}
             </div>
@@ -97,7 +114,7 @@ const CategorySuperDeals = () => {
           {displayList && displayList.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 pt-2">
               {displayList.map((item, index) => (
-                <ProductCard data={item} key={index} showProgress={true} />
+                <ProductCard data={item} key={index} showProgress={true} showBuyNow={true} />
               ))}
             </div>
           ) : (

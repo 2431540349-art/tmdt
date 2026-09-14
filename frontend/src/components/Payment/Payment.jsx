@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import styles from "../../styles/styles";
 import {
     CardNumberElement,
     CardCvcElement,
@@ -14,7 +13,9 @@ import axios from "axios";
 import { server } from "../../server";
 import { toast } from "react-toastify";
 import { RxCross1 } from "../../Assests/phosphorIcons";
-
+import { FiCreditCard, FiTruck, FiCheckCircle } from "../../Assests/phosphorIcons";
+import { FaPaypal } from "react-icons/fa";
+import { safeGetItem } from "../../utils/storageHelper";
 
 const Payment = () => {
     const [orderData, setOrderData] = useState([]);
@@ -25,7 +26,8 @@ const Payment = () => {
     const elements = useElements();
 
     useEffect(() => {
-        const orderData = JSON.parse(localStorage.getItem("latestOrder"));
+        const savedOrder = safeGetItem("latestOrder");
+        const orderData = savedOrder ? JSON.parse(savedOrder) : null;
         setOrderData(orderData);
     }, []);
 
@@ -35,14 +37,13 @@ const Payment = () => {
             .create({
                 purchase_units: [
                     {
-                        description: "Sunflower",
+                        description: "Đơn hàng Shopee",
                         amount: {
                             currency_code: "USD",
-                            value: orderData?.totalPrice,
+                            value: (orderData?.totalPrice ? (orderData.totalPrice / 24000).toFixed(2) : "10.00"),
                         },
                     },
                 ],
-                // not needed if a shipping address is actually needed
                 application_context: {
                     shipping_preference: "NO_SHIPPING",
                 },
@@ -62,9 +63,7 @@ const Payment = () => {
     const onApprove = async (data, actions) => {
         return actions.order.capture().then(function (details) {
             const { payer } = details;
-
             let paymentInfo = payer;
-
             if (paymentInfo !== undefined) {
                 paypalPaymentHandler(paymentInfo);
             }
@@ -88,19 +87,16 @@ const Payment = () => {
             .then((res) => {
                 setOpen(false);
                 navigate("/order/success");
-                toast.success("Order successful!");
+                toast.success("Đặt hàng thành công!");
                 localStorage.setItem("cartItems", JSON.stringify([]));
                 localStorage.setItem("latestOrder", JSON.stringify([]));
                 window.location.reload();
             });
-
-    }
+    };
 
     const paymentData = {
         amount: Math.round(orderData?.totalPrice * 100),
-    }
-
-
+    };
 
     const paymentHandler = async (e) => {
         e.preventDefault();
@@ -141,7 +137,7 @@ const Payment = () => {
                         .then((res) => {
                             setOpen(false);
                             navigate("/order/success");
-                            toast.success("Order successful!");
+                            toast.success("Đặt hàng thành công!");
                             localStorage.setItem("cartItems", JSON.stringify([]));
                             localStorage.setItem("latestOrder", JSON.stringify([]));
                             window.location.reload();
@@ -149,12 +145,11 @@ const Payment = () => {
                 }
             }
         } catch (error) {
-            toast.error(error);
+            toast.error(error?.response?.data?.message || "Thanh toán thất bại!");
         }
     };
 
-
-    //  Cash on Delevery Handler (COD)
+    // Cash on Delivery Handler (COD)
     const cashOnDeliveryHandler = async (e) => {
         e.preventDefault();
 
@@ -173,17 +168,20 @@ const Payment = () => {
             .then((res) => {
                 setOpen(false);
                 navigate("/order/success");
-                toast.success("Order successful!");
+                toast.success("Đặt hàng thành công!");
                 localStorage.setItem("cartItems", JSON.stringify([]));
                 localStorage.setItem("latestOrder", JSON.stringify([]));
                 window.location.reload();
             });
-    }
+    };
 
+    const formatVND = (amount) => {
+        return Number(amount || 0).toLocaleString("vi-VN") + " ₫";
+    };
 
     return (
-        <div className="w-full flex flex-col items-center py-8">
-            <div className="w-[90%] 1000px:w-[70%] block 800px:flex">
+        <div className="w-full flex flex-col items-center py-6 bg-[#f5f5f5] min-h-[85vh]">
+            <div className="w-[92%] 1000px:w-[80%] block 800px:flex gap-6">
                 <div className="w-full 800px:w-[65%]">
                     <PaymentInfo
                         user={user}
@@ -193,13 +191,10 @@ const Payment = () => {
                         createOrder={createOrder}
                         paymentHandler={paymentHandler}
                         cashOnDeliveryHandler={cashOnDeliveryHandler}
-
                     />
                 </div>
-                <div className="w-full 800px:w-[35%] 800px:mt-0 mt-8">
-                    <CartData
-                        orderData={orderData}
-                    />
+                <div className="w-full 800px:w-[35%] 800px:mt-0 mt-6">
+                    <CartData orderData={orderData} formatVND={formatVND} />
                 </div>
             </div>
         </div>
@@ -217,238 +212,247 @@ const PaymentInfo = ({
 }) => {
     const [select, setSelect] = useState(1);
 
-
-
     return (
-        <div className="w-full 800px:w-[95%] bg-[#fff] rounded-md p-5 pb-8">
-            {/* select buttons */}
-            <div>
-                <div className="flex w-full pb-5 border-b mb-2">
-                    <div
-                        className="w-[25px] h-[25px] rounded-full bg-transparent border-[3px] border-[#1d1a1ab4] relative flex items-center justify-center"
-                        onClick={() => setSelect(1)}
-                    >
-                        {select === 1 ? (
-                            <div className="w-[13px] h-[13px] bg-[#1d1a1acb] rounded-full" />
-                        ) : null}
-                    </div>
-                    <h4 className="text-[18px] pl-2 font-[600] text-[#000000b1]">
-                        Pay with Debit/credit card
-                    </h4>
-                </div>
+        <div className="w-full bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6 space-y-6">
+            <h5 className="text-[17px] font-bold text-gray-800 border-b border-gray-100 pb-3">
+                Phương thức thanh toán
+            </h5>
 
-                {/* pay with card */}
-                {select === 1 ? (
-                    <div className="w-full flex border-b">
-                        <form className="w-full" onSubmit={paymentHandler}>
-                            <div className="w-full flex pb-3">
-                                <div className="w-[50%]">
-                                    <label className="block pb-2">Name on Card</label>
-                                    <input required
-                                        value={user && user.name}
-                                        className={`${styles.input} !w-[95%]`} />
-                                </div>
-                                <div className="w-[50%]">
-                                    <label className="block pb-2">Exp Date</label>
-                                    <CardExpiryElement
-                                        className={`${styles.input}`}
-                                        options={{
-                                            style: {
-                                                base: {
-                                                    fontSize: "19px",
-                                                    lineHeight: 1.5,
-                                                    color: "#444",
-                                                },
-                                                empty: {
-                                                    color: "#3a120a",
-                                                    backgroundColor: "transparent",
-                                                    "::placeholder": {
-                                                        color: "#444",
-                                                    },
-                                                },
-                                            },
-                                        }}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="w-full flex pb-3">
-                                <div className="w-[50%]">
-                                    <label className="block pb-2">Name On Card</label>
-                                    <CardNumberElement
-                                        className={`${styles.input} !h-[35px] !w-[95%]`}
-                                        options={{
-                                            style: {
-                                                base: {
-                                                    fontSize: "19px",
-                                                    lineHeight: 1.5,
-                                                    color: "#444",
-                                                },
-                                                empty: {
-                                                    color: "#3a120a",
-                                                    backgroundColor: "transparent",
-                                                    "::placeholder": {
-                                                        color: "#444",
-                                                    },
-                                                },
-                                            },
-                                        }}
-                                    />
-                                </div>
-                                <div className="w-[50%]">
-                                    <label className="block pb-2">CVV</label>
-                                    <CardCvcElement
-                                        className={`${styles.input} !h-[35px]`}
-                                        options={{
-                                            style: {
-                                                base: {
-                                                    fontSize: "19px",
-                                                    lineHeight: 1.5,
-                                                    color: "#444",
-                                                },
-                                                empty: {
-                                                    color: "#3a120a",
-                                                    backgroundColor: "transparent",
-                                                    "::placeholder": {
-                                                        color: "#444",
-                                                    },
-                                                },
-                                            },
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                            <input
-                                type="submit"
-                                value="Submit"
-                                className={`${styles.button} !bg-[#f63b60] text-[#fff] h-[45px] rounded-[5px] cursor-pointer text-[18px] font-[600]`}
-                            />
-                        </form>
-                    </div>
-                ) : null}
-            </div>
-
-            <br />
-            {/* paypal payment */}
-            <div>
-                <div className="flex w-full pb-5 border-b mb-2">
-                    <div
-                        className="w-[25px] h-[25px] rounded-full bg-transparent border-[3px] border-[#1d1a1ab4] relative flex items-center justify-center"
-                        onClick={() => setSelect(2)}
-                    >
-                        {select === 2 ? (
-                            <div className="w-[13px] h-[13px] bg-[#1d1a1acb] rounded-full" />
-                        ) : null}
-                    </div>
-                    <h4 className="text-[18px] pl-2 font-[600] text-[#000000b1]">
-                        Pay with Paypal
-                    </h4>
-                </div>
-
-                {/* pay with payment  */}
-                {select === 2 ? (
-                    <div className="w-full flex border-b">
-                        <div
-                            className={`${styles.button} !bg-[#f63b60] text-white h-[45px] rounded-[5px] cursor-pointer text-[18px] font-[600]`}
-                            onClick={() => setOpen(true)}
-                        >
-                            pay Now
+            {/* Option 1: Credit Card */}
+            <div className={`border rounded-lg transition-all ${select === 1 ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"}`}>
+                <div
+                    className="p-4 flex items-center justify-between cursor-pointer"
+                    onClick={() => setSelect(1)}
+                >
+                    <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${select === 1 ? "border-[#ee4d2d]" : "border-gray-300"}`}>
+                            {select === 1 && <div className="w-2.5 h-2.5 bg-[#ee4d2d] rounded-full" />}
                         </div>
-                        {
-                            open && (
-                                <div className="w-full fixed top-0 left-0 bg-[#00000039] h-screen flex items-center justify-center z-[99999]">
-                                    <div className="w-full 800px:w-[40%] h-screen 800px:h-[80vh] bg-white rounded-[5px] shadow flex flex-col justify-center p-8 relative overflow-y-scroll">
-                                        <div className="w-full flex justify-end p-3">
-                                            <RxCross1
-                                                size={30}
-                                                className="cursor-pointer absolute top-5 right-3"
-                                                onClick={() => setOpen(false)}
-                                            />
-                                        </div>
-                                        <PayPalScriptProvider
+                        <div className="flex items-center gap-2">
+                            <FiCreditCard className="text-gray-700" size={20} />
+                            <span className="text-sm font-semibold text-gray-800">
+                                Thẻ Tín dụng / Thẻ Ghi nợ (Stripe)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {select === 1 && (
+                    <div className="p-4 pt-0 border-t border-gray-100 mt-2">
+                        <form className="space-y-4 pt-3" onSubmit={paymentHandler}>
+                            <div className="grid grid-cols-1 800px:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">
+                                        Tên chủ thẻ
+                                    </label>
+                                    <input
+                                        required
+                                        value={user && user.name}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-800 outline-none focus:border-[#ee4d2d] transition"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">
+                                        Ngày hết hạn
+                                    </label>
+                                    <div className="px-3 py-2 border border-gray-300 rounded text-sm bg-white focus-within:border-[#ee4d2d]">
+                                        <CardExpiryElement
                                             options={{
-                                                "client-id":
-                                                    "AXRhO4eNGo3L8MUFazEFnW9hNwBP2rTwUWNqMMRcFtjpbCrDVt6vS8HoWa7hyLlfO0fxG3OU_9zit7KN",
+                                                style: {
+                                                    base: {
+                                                        fontSize: "14px",
+                                                        color: "#333",
+                                                        "::placeholder": { color: "#aab7c4" },
+                                                    },
+                                                },
                                             }}
-                                        >
-                                            <PayPalButtons
-                                                style={{ layout: "vertical" }}
-                                                onApprove={onApprove}
-                                                createOrder={createOrder}
-                                            />
-                                        </PayPalScriptProvider>
+                                        />
                                     </div>
                                 </div>
-                            )
-                        }
+                            </div>
 
-                    </div>
-                ) : null}
-            </div>
+                            <div className="grid grid-cols-1 800px:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">
+                                        Số thẻ
+                                    </label>
+                                    <div className="px-3 py-2 border border-gray-300 rounded text-sm bg-white focus-within:border-[#ee4d2d]">
+                                        <CardNumberElement
+                                            options={{
+                                                style: {
+                                                    base: {
+                                                        fontSize: "14px",
+                                                        color: "#333",
+                                                        "::placeholder": { color: "#aab7c4" },
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">
+                                        Mã CVV / CVC
+                                    </label>
+                                    <div className="px-3 py-2 border border-gray-300 rounded text-sm bg-white focus-within:border-[#ee4d2d]">
+                                        <CardCvcElement
+                                            options={{
+                                                style: {
+                                                    base: {
+                                                        fontSize: "14px",
+                                                        color: "#333",
+                                                        "::placeholder": { color: "#aab7c4" },
+                                                    },
+                                                },
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
 
-            <br />
-            {/* cash on delivery */}
-            <div>
-                <div className="flex w-full pb-5 border-b mb-2">
-                    <div
-                        className="w-[25px] h-[25px] rounded-full bg-transparent border-[3px] border-[#1d1a1ab4] relative flex items-center justify-center"
-                        onClick={() => setSelect(3)}
-                    >
-                        {select === 3 ? (
-                            <div className="w-[13px] h-[13px] bg-[#1d1a1acb] rounded-full" />
-                        ) : null}
-                    </div>
-                    <h4 className="text-[18px] pl-2 font-[600] text-[#000000b1]">
-                        Cash on Delivery
-                    </h4>
-                </div>
-
-
-                {/* cash on delivery */}
-                {select === 3 ? (
-                    <div className="w-full flex">
-                        <form className="w-full" onSubmit={cashOnDeliveryHandler}>
-                            <input
+                            <button
                                 type="submit"
-                                value="Confirm"
-                                className={`${styles.button} !bg-[#f63b60] text-[#fff] h-[45px] rounded-[5px] cursor-pointer text-[18px] font-[600]`}
-                            />
+                                className="w-full py-3 bg-[#ee4d2d] hover:bg-[#d73211] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md shadow-[#ee4d2d]/20 transition duration-200 mt-2 flex items-center justify-center gap-2"
+                            >
+                                <FiCheckCircle size={18} />
+                                Xác nhận thanh toán qua thẻ
+                            </button>
                         </form>
                     </div>
-                ) : null}
+                )}
             </div>
 
+            {/* Option 2: PayPal */}
+            <div className={`border rounded-lg transition-all ${select === 2 ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"}`}>
+                <div
+                    className="p-4 flex items-center justify-between cursor-pointer"
+                    onClick={() => setSelect(2)}
+                >
+                    <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${select === 2 ? "border-[#ee4d2d]" : "border-gray-300"}`}>
+                            {select === 2 && <div className="w-2.5 h-2.5 bg-[#ee4d2d] rounded-full" />}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <FaPaypal className="text-[#003087]" size={20} />
+                            <span className="text-sm font-semibold text-gray-800">
+                                Ví điện tử PayPal
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {select === 2 && (
+                    <div className="p-4 pt-0 border-t border-gray-100 mt-2">
+                        <p className="text-xs text-gray-600 my-3">
+                            Thanh toán an toàn thông qua tài khoản PayPal hoặc thẻ quốc tế kết nối PayPal.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setOpen(true)}
+                            className="w-full py-3 bg-[#0070ba] hover:bg-[#005ea6] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md transition duration-200 flex items-center justify-center gap-2"
+                        >
+                            <FaPaypal size={18} />
+                            Mở cổng thanh toán PayPal
+                        </button>
+
+                        {open && (
+                            <div className="fixed inset-0 bg-black/50 z-[99999] flex items-center justify-center p-4">
+                                <div className="bg-white rounded-lg w-full max-w-lg p-6 relative shadow-2xl">
+                                    <button
+                                        type="button"
+                                        className="absolute top-4 right-4 text-gray-400 hover:text-gray-700"
+                                        onClick={() => setOpen(false)}
+                                    >
+                                        <RxCross1 size={24} />
+                                    </button>
+                                    <h3 className="text-lg font-bold text-gray-800 mb-4 border-b pb-2">
+                                        Thanh toán với PayPal
+                                    </h3>
+                                    <PayPalScriptProvider
+                                        options={{
+                                            "client-id":
+                                                "AXRhO4eNGo3L8MUFazEFnW9hNwBP2rTwUWNqMMRcFtjpbCrDVt6vS8HoWa7hyLlfO0fxG3OU_9zit7KN",
+                                        }}
+                                    >
+                                        <PayPalButtons
+                                            style={{ layout: "vertical" }}
+                                            onApprove={onApprove}
+                                            createOrder={createOrder}
+                                        />
+                                    </PayPalScriptProvider>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Option 3: Cash on Delivery (COD) */}
+            <div className={`border rounded-lg transition-all ${select === 3 ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"}`}>
+                <div
+                    className="p-4 flex items-center justify-between cursor-pointer"
+                    onClick={() => setSelect(3)}
+                >
+                    <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${select === 3 ? "border-[#ee4d2d]" : "border-gray-300"}`}>
+                            {select === 3 && <div className="w-2.5 h-2.5 bg-[#ee4d2d] rounded-full" />}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <FiTruck className="text-[#ee4d2d]" size={20} />
+                            <span className="text-sm font-semibold text-gray-800">
+                                Thanh toán khi nhận hàng (COD)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {select === 3 && (
+                    <div className="p-4 pt-0 border-t border-gray-100 mt-2">
+                        <p className="text-xs text-gray-600 my-3">
+                            Bạn sẽ thanh toán tiền mặt cho shipper trực tiếp khi nhận được hàng.
+                        </p>
+                        <form onSubmit={cashOnDeliveryHandler}>
+                            <button
+                                type="submit"
+                                className="w-full py-3 bg-[#ee4d2d] hover:bg-[#d73211] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md shadow-[#ee4d2d]/20 transition duration-200 flex items-center justify-center gap-2"
+                            >
+                                <FiCheckCircle size={18} />
+                                Xác nhận đặt hàng (COD)
+                            </button>
+                        </form>
+                    </div>
+                )}
+            </div>
         </div>
     );
 };
 
-
-
-
-const CartData = ({ orderData }) => {
-    const shipping = orderData?.shipping?.toFixed(2);
+const CartData = ({ orderData, formatVND }) => {
     return (
-        <div className="w-full bg-[#fff] rounded-md p-5 pb-8">
-            <div className="flex justify-between">
-                <h3 className="text-[16px] font-[400] text-[#000000a4]">subtotal:</h3>
-                <h5 className="text-[18px] font-[600]">${orderData?.subTotalPrice}</h5>
-            </div>
-            <br />
-            <div className="flex justify-between">
-                <h3 className="text-[16px] font-[400] text-[#000000a4]">shipping:</h3>
-                <h5 className="text-[18px] font-[600]">${shipping}</h5>
-            </div>
-            <br />
-            <div className="flex justify-between border-b pb-3">
-                <h3 className="text-[16px] font-[400] text-[#000000a4]">Discount:</h3>
-                <h5 className="text-[18px] font-[600]">{orderData?.discountPrice ? "$" + orderData.discountPrice : "-"}
-                </h5>
-            </div>
-            <h5 className="text-[18px] font-[600] text-end pt-3">
-                ${orderData?.totalPrice}
+        <div className="w-full bg-white rounded-lg p-6 shadow-sm border border-gray-100 space-y-4">
+            <h5 className="text-[16px] font-bold text-gray-800 border-b border-gray-100 pb-3">
+                Chi tiết đơn hàng
             </h5>
-            <br />
-
+            <div className="space-y-3 text-sm">
+                <div className="flex justify-between text-gray-600">
+                    <span>Tạm tính:</span>
+                    <span className="font-semibold text-gray-800">{formatVND(orderData?.subTotalPrice)}</span>
+                </div>
+                <div className="flex justify-between text-gray-600">
+                    <span>Phí vận chuyển:</span>
+                    <span className="font-semibold text-gray-800">{formatVND(orderData?.shipping)}</span>
+                </div>
+                {orderData?.discountPrice > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-medium">
+                        <span>Giảm giá Voucher:</span>
+                        <span>- {formatVND(orderData?.discountPrice)}</span>
+                    </div>
+                )}
+                <div className="flex justify-between border-t border-gray-100 pt-3 text-base font-bold text-gray-900">
+                    <span>Tổng số tiền:</span>
+                    <span className="text-[#ee4d2d] text-lg">{formatVND(orderData?.totalPrice)}</span>
+                </div>
+            </div>
         </div>
     );
 };

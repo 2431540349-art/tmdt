@@ -1,14 +1,19 @@
 import axios from "axios";
-import React, { useRef, useState } from "react";
-import { useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { backend_url, server } from "../../server";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { AiOutlineArrowRight, AiOutlineSend } from "../../Assests/phosphorIcons";
-import styles from "../../styles/styles";
-import { TfiGallery } from "../../Assests/phosphorIcons";
+import {
+  AiOutlineArrowRight,
+  AiOutlineSend,
+  AiOutlineSearch,
+  AiOutlineCamera,
+  RxCross1,
+  TfiGallery,
+} from "../../Assests/phosphorIcons";
 import socketIO from "socket.io-client";
 import { format } from "timeago.js";
+
 const ENDPOINT = "http://localhost:4000/";
 const socketId = socketIO(ENDPOINT, { transports: ["websocket"] });
 
@@ -16,14 +21,15 @@ const DashboardMessages = () => {
   const { seller } = useSelector((state) => state.seller);
   const [conversations, setConversations] = useState([]);
   const [arrivalMessage, setArrivalMessage] = useState(null);
-  const [currentChat, setCurrentChat] = useState();
+  const [currentChat, setCurrentChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [userData, setUserData] = useState(null);
   const [newMessage, setNewMessage] = useState("");
   const [onlineUsers, setOnlineUsers] = useState([]);
-  const [images, setImages] = useState();
+  const [images, setImages] = useState(null);
   const [activeStatus, setActiveStatus] = useState(false);
   const [open, setOpen] = useState(false);
+  const [searchChat, setSearchChat] = useState("");
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -45,19 +51,18 @@ const DashboardMessages = () => {
   useEffect(() => {
     const getConversation = async () => {
       try {
-        const resonse = await axios.get(
+        const response = await axios.get(
           `${server}/conversation/get-all-conversation-seller/${seller?._id}`,
-          {
-            withCredentials: true,
-          }
+          { withCredentials: true }
         );
-
-        setConversations(resonse.data.conversations);
+        setConversations(response.data.conversations);
       } catch (error) {
         // console.log(error);
       }
     };
-    getConversation();
+    if (seller?._id) {
+      getConversation();
+    }
   }, [seller, messages]);
 
   useEffect(() => {
@@ -73,20 +78,21 @@ const DashboardMessages = () => {
   const onlineCheck = (chat) => {
     const chatMembers = chat.members.find((member) => member !== seller?._id);
     const online = onlineUsers.find((user) => user.userId === chatMembers);
-
     return online ? true : false;
   };
 
   // get messages
   useEffect(() => {
     const getMessage = async () => {
-      try {
-        const response = await axios.get(
-          `${server}/message/get-all-messages/${currentChat?._id}`
-        );
-        setMessages(response.data.messages);
-      } catch (error) {
-        console.log(error);
+      if (currentChat?._id) {
+        try {
+          const response = await axios.get(
+            `${server}/message/get-all-messages/${currentChat._id}`
+          );
+          setMessages(response.data.messages);
+        } catch (error) {
+          console.log(error);
+        }
       }
     };
     getMessage();
@@ -95,15 +101,15 @@ const DashboardMessages = () => {
   // create new message
   const sendMessageHandler = async (e) => {
     e.preventDefault();
+    if (!newMessage.trim()) return;
 
     const message = {
       sender: seller._id,
       text: newMessage,
       conversationId: currentChat._id,
     };
-    const receiverId = currentChat.members.find(
-      (member) => member.id !== seller._id
-    );
+
+    const receiverId = currentChat.members.find((member) => member !== seller._id);
 
     socketId.emit("sendMessage", {
       senderId: seller._id,
@@ -112,17 +118,9 @@ const DashboardMessages = () => {
     });
 
     try {
-      if (newMessage !== "") {
-        await axios
-          .post(`${server}/message/create-new-message`, message)
-          .then((res) => {
-            setMessages([...messages, res.data.message]);
-            updateLastMessage();
-          })
-          .catch((error) => {
-            console.log(error);
-          });
-      }
+      const res = await axios.post(`${server}/message/create-new-message`, message);
+      setMessages([...messages, res.data.message]);
+      updateLastMessage();
     } catch (error) {
       console.log(error);
     }
@@ -134,39 +132,37 @@ const DashboardMessages = () => {
       lastMessageId: seller._id,
     });
 
-    await axios
-      .put(`${server}/conversation/update-last-message/${currentChat._id}`, {
-        lastMessage: newMessage,
-        lastMessageId: seller._id,
-      })
-      .then((res) => {
-        console.log(res.data.conversation);
-        setNewMessage("");
-      })
-      .catch((error) => {
-        console.log(error);
-      });
+    try {
+      await axios.put(
+        `${server}/conversation/update-last-message/${currentChat._id}`,
+        {
+          lastMessage: newMessage,
+          lastMessageId: seller._id,
+        }
+      );
+      setNewMessage("");
+    } catch (error) {
+      console.log(error);
+    }
   };
 
   // img upload
-
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
-    setImages(file);
-    imageSendingHandler(file);
+    if (file) {
+      setImages(file);
+      imageSendingHandler(file);
+    }
   };
 
   const imageSendingHandler = async (e) => {
     const formData = new FormData();
-
     formData.append("images", e);
     formData.append("sender", seller._id);
     formData.append("text", newMessage);
     formData.append("conversationId", currentChat._id);
 
-    const receiverId = currentChat.members.find(
-      (member) => member !== seller._id
-    );
+    const receiverId = currentChat.members.find((member) => member !== seller._id);
 
     socketId.emit("sendMessage", {
       senderId: seller._id,
@@ -175,17 +171,12 @@ const DashboardMessages = () => {
     });
 
     try {
-      await axios
-        .post(`${server}/message/create-new-message`, formData, {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        })
-        .then((res) => {
-          setImages();
-          setMessages([...messages, res.data.message]);
-          updateLastMessageForImage();
-        });
+      const res = await axios.post(`${server}/message/create-new-message`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setImages(null);
+      setMessages([...messages, res.data.message]);
+      updateLastMessageForImage();
     } catch (error) {
       console.log(error);
     }
@@ -195,57 +186,110 @@ const DashboardMessages = () => {
     await axios.put(
       `${server}/conversation/update-last-message/${currentChat._id}`,
       {
-        lastMessage: "Photo",
+        lastMessage: "Ảnh",
         lastMessageId: seller._id,
       }
     );
   };
 
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ beahaviour: "smooth" });
+    scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  return (
-    <div className="w-[90%] bg-white m-5 h-[85vh] overflow-y-scroll rounded">
-      {!open && (
-        <>
-          <h1 className="text-center text-[30px] py-3 font-Poppins">
-            All Messages
-          </h1>
-          {/* All messages list */}
-          {conversations &&
-            conversations.map((item, index) => (
-              <MessageList
-                data={item}
-                key={index}
-                index={index}
-                setOpen={setOpen}
-                setCurrentChat={setCurrentChat}
-                me={seller._id}
-                setUserData={setUserData}
-                userData={userData}
-                online={onlineCheck(item)}
-                setActiveStatus={setActiveStatus}
-              />
-            ))}
-        </>
-      )}
+  const filteredConversations = conversations
+    ? conversations.filter((c) => true)
+    : [];
 
-      {open && (
-        <SellerInbox
-          setOpen={setOpen}
-          newMessage={newMessage}
-          setNewMessage={setNewMessage}
-          sendMessageHandler={sendMessageHandler}
-          messages={messages}
-          sellerId={seller._id}
-          userData={userData}
-          activeStatus={activeStatus}
-          scrollRef={scrollRef}
-          setMessages={setMessages}
-          handleImageUpload={handleImageUpload}
-        />
-      )}
+  return (
+    <div className="w-full p-4 800px:p-6 bg-[#f5f5f5] min-h-[calc(100vh-65px)]">
+      <div className="w-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col 800px:flex-row min-h-[720px] max-h-[85vh]">
+        {/* Left Side: Conversation List */}
+        <div
+          className={`w-full 800px:w-[320px] 1100px:w-[360px] border-r border-gray-200 flex flex-col bg-white ${
+            open ? "hidden 800px:flex" : "flex"
+          }`}
+        >
+          {/* Header */}
+          <div className="p-4 border-b border-gray-100 bg-gray-50/80">
+            <h2 className="text-base font-bold text-gray-800 flex items-center justify-between">
+              <span>Trò Chuyện Khách Hàng</span>
+              <span className="text-xs bg-[#ee4d2d]/10 text-[#ee4d2d] font-bold px-2 py-0.5 rounded-full">
+                {conversations?.length || 0}
+              </span>
+            </h2>
+
+            {/* Search Input */}
+            <div className="relative mt-3">
+              <input
+                type="text"
+                placeholder="Tìm kiếm khách hàng..."
+                value={searchChat}
+                onChange={(e) => setSearchChat(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white outline-none focus:border-[#ee4d2d]"
+              />
+              <AiOutlineSearch className="absolute left-3 top-2 text-gray-400" size={15} />
+            </div>
+          </div>
+
+          {/* List */}
+          <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+            {filteredConversations.length === 0 ? (
+              <div className="p-8 text-center text-gray-400 text-xs">
+                Chưa có cuộc trò chuyện nào từ người mua
+              </div>
+            ) : (
+              filteredConversations.map((item, index) => (
+                <MessageList
+                  data={item}
+                  key={index}
+                  index={index}
+                  setOpen={setOpen}
+                  setCurrentChat={setCurrentChat}
+                  currentChat={currentChat}
+                  me={seller._id}
+                  setUserData={setUserData}
+                  online={onlineCheck(item)}
+                  setActiveStatus={setActiveStatus}
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Right Side: Chat Window */}
+        <div
+          className={`flex-1 flex flex-col bg-[#fafafa] ${
+            !open ? "hidden 800px:flex" : "flex"
+          }`}
+        >
+          {open && currentChat ? (
+            <SellerInbox
+              setOpen={setOpen}
+              newMessage={newMessage}
+              setNewMessage={setNewMessage}
+              sendMessageHandler={sendMessageHandler}
+              messages={messages}
+              sellerId={seller._id}
+              userData={userData}
+              activeStatus={activeStatus}
+              scrollRef={scrollRef}
+              handleImageUpload={handleImageUpload}
+            />
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-gray-50/50">
+              <div className="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mb-4 text-[#ee4d2d] shadow-xs">
+                <span className="text-3xl">💬</span>
+              </div>
+              <h3 className="text-lg font-bold text-gray-800">
+                Shopee Seller Chat Centre
+              </h3>
+              <p className="text-xs text-gray-500 max-w-sm mt-1 leading-relaxed">
+                Chọn một hội thoại bên danh sách để phản hồi thắc mắc và tư vấn sản phẩm cho người mua.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
@@ -255,21 +299,17 @@ const MessageList = ({
   index,
   setOpen,
   setCurrentChat,
+  currentChat,
   me,
   setUserData,
   online,
   setActiveStatus,
 }) => {
-  const [user, setUser] = useState([]);
-  const navigate = useNavigate();
-  const handleClick = (id) => {
-    navigate(`/dashboard-messages?${id}`);
-    setOpen(true);
-  };
-  const [active, setActive] = useState(0);
+  const [user, setUser] = useState(null);
+  const isSelected = currentChat?._id === data._id;
 
   useEffect(() => {
-    const userId = data.members.find((user) => user != me);
+    const userId = data.members.find((u) => u !== me);
 
     const getUser = async () => {
       try {
@@ -279,41 +319,62 @@ const MessageList = ({
         console.log(error);
       }
     };
-    getUser();
+    if (userId) {
+      getUser();
+    }
   }, [me, data]);
+
+  const getAvatarUrl = (userObj) => {
+    if (!userObj?.avatar) return "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+    let avatar = userObj.avatar;
+    if (avatar.startsWith("http://") || avatar.startsWith("https://")) return avatar;
+    return `${backend_url}${avatar.replace(/^\/+/, "")}`;
+  };
 
   return (
     <div
-      className={`w-full flex p-3 px-3 ${
-        active === index ? "bg-[#00000010]" : "bg-transparent"
-      }  cursor-pointer`}
-      onClick={(e) =>
-        setActive(index) ||
-        handleClick(data._id) ||
-        setCurrentChat(data) ||
-        setUserData(user) ||
-        setActiveStatus(online)
-      }
+      className={`p-3 flex items-center gap-3 cursor-pointer transition-colors border-l-4 ${
+        isSelected
+          ? "bg-orange-50/90 border-[#ee4d2d]"
+          : "bg-white border-transparent hover:bg-gray-50"
+      }`}
+      onClick={() => {
+        setOpen(true);
+        setCurrentChat(data);
+        setUserData(user);
+        setActiveStatus(online);
+      }}
     >
-      <div className="relative">
+      <div className="relative shrink-0">
         <img
-          src={`${backend_url}${user?.avatar}`}
-          alt=""
-          className="w-[50px] h-[50px] rounded-full"
+          src={getAvatarUrl(user)}
+          alt={user?.name || "Khách hàng"}
+          className="w-11 h-11 rounded-full object-cover border border-gray-200 bg-gray-100"
+          onError={(e) => {
+            e.target.src = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+          }}
         />
-        {online ? (
-          <div className="w-[12px] h-[12px] bg-green-400 rounded-full absolute top-[2px] right-[2px]" />
-        ) : (
-          <div className="w-[12px] h-[12px] bg-[#c7b9b9] rounded-full absolute top-[2px] right-[2px]" />
-        )}
+        <div
+          className={`w-3 h-3 rounded-full absolute bottom-0 right-0 border-2 border-white ${
+            online ? "bg-emerald-500" : "bg-gray-300"
+          }`}
+        />
       </div>
-      <div className="pl-3">
-        <h1 className="text-[18px]">{user?.name}</h1>
-        <p className="text-[16px] text-[#000c]">
-          {data?.lastMessageId !== user?._id
-            ? "You:"
-            : (user?.name ? user.name.split(" ")[0] : "") + ": "}
-          {data?.lastMessage}
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold text-gray-800 truncate">
+            {user?.name || "Khách hàng Shopee"}
+          </h4>
+          <span className="text-[10px] text-gray-400 shrink-0">
+            {data?.updatedAt ? format(data.updatedAt) : ""}
+          </span>
+        </div>
+        <p className="text-xs text-gray-500 truncate mt-0.5">
+          {data?.lastMessageId === me ? (
+            <span className="text-gray-400 font-medium">Bạn: </span>
+          ) : null}
+          {data?.lastMessage || "Đã mở cuộc trò chuyện"}
         </p>
       </div>
     </div>
@@ -332,108 +393,153 @@ const SellerInbox = ({
   activeStatus,
   handleImageUpload,
 }) => {
+  const getAvatarUrl = (userObj) => {
+    if (!userObj?.avatar) return "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+    let avatar = userObj.avatar;
+    if (avatar.startsWith("http://") || avatar.startsWith("https://")) return avatar;
+    return `${backend_url}${avatar.replace(/^\/+/, "")}`;
+  };
+
+  const getImageUrl = (imgStr) => {
+    if (!imgStr) return "";
+    if (typeof imgStr === "string") {
+      if (imgStr.startsWith("http://") || imgStr.startsWith("https://")) return imgStr;
+      return `${backend_url}${imgStr.replace(/^\/+/, "")}`;
+    }
+    return "";
+  };
+
   return (
-    <div className="w-full min-h-full flex flex-col justify-between">
-      {/* message header */}
-      <div className="w-full flex p-3 items-center justify-between bg-slate-200">
-        <div className="flex">
-          <img
-            src={`${backend_url}${userData?.avatar}`}
-            alt=""
-            className="w-[60px] h-[60px] rounded-full"
-          />
-          <div className="pl-3">
-            <h1 className="text-[18px] font-[600]">{userData?.name}</h1>
-            <h1>{activeStatus ? "Active Now" : ""}</h1>
+    <div className="w-full flex-1 flex flex-col justify-between overflow-hidden">
+      {/* Active Chat Header */}
+      <div className="p-3 px-4 bg-white border-b border-gray-200 flex items-center justify-between shadow-2xs">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setOpen(false)}
+            className="800px:hidden text-gray-600 hover:text-[#ee4d2d]"
+          >
+            <span className="text-lg font-bold">←</span>
+          </button>
+          <div className="relative">
+            <img
+              src={getAvatarUrl(userData)}
+              alt={userData?.name}
+              className="w-10 h-10 rounded-full object-cover border border-gray-200"
+              onError={(e) => {
+                e.target.src = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+              }}
+            />
+            <div
+              className={`w-2.5 h-2.5 rounded-full absolute bottom-0 right-0 border-2 border-white ${
+                activeStatus ? "bg-emerald-500" : "bg-gray-300"
+              }`}
+            />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-gray-800">{userData?.name || "Người mua Shopee"}</h3>
+            <p className="text-[11px] text-gray-400">
+              {activeStatus ? (
+                <span className="text-emerald-600 font-semibold">• Đang hoạt động</span>
+              ) : (
+                "Ngoại tuyến"
+              )}
+            </p>
           </div>
         </div>
-        <AiOutlineArrowRight
-          size={20}
-          className="cursor-pointer"
-          onClick={() => setOpen(false)}
-        />
       </div>
 
-      {/* messages */}
-      <div className="px-3 h-[65vh] py-3 overflow-y-scroll">
-        {messages &&
+      {/* Messages Feed */}
+      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#f8fafc]">
+        {messages && messages.length > 0 ? (
           messages.map((item, index) => {
+            const isMe = item.sender === sellerId;
             return (
               <div
-                className={`flex w-full my-2 ${
-                  item.sender === sellerId ? "justify-end" : "justify-start"
-                }`}
+                key={index}
                 ref={scrollRef}
+                className={`flex gap-2.5 max-w-[80%] ${
+                  isMe ? "ml-auto flex-row-reverse" : "mr-auto flex-row"
+                }`}
               >
-                {item.sender !== sellerId && (
+                {!isMe && (
                   <img
-                    src={`${backend_url}${userData?.avatar}`}
-                    className="w-[40px] h-[40px] rounded-full mr-3"
+                    src={getAvatarUrl(userData)}
                     alt=""
+                    className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-200 mt-1"
                   />
                 )}
 
-                {item.images && (
-                  <img
-                    src={`${backend_url}${item.images}`}
-                    className="w-[300px] h-[300px] object-cover rounded-[10px] mr-2"
-                  />
-                )}
-                {item.text !== "" && (
-                  <div>
+                <div className={`space-y-1 ${isMe ? "items-end text-right" : "items-start text-left"}`}>
+                  {item.images && (
+                    <img
+                      src={getImageUrl(item.images)}
+                      alt="Attachment"
+                      className="w-56 h-56 object-cover rounded-lg border border-gray-200 shadow-xs mb-1"
+                    />
+                  )}
+
+                  {item.text && (
                     <div
-                      className={`w-max p-2 rounded ${
-                        item.sender === sellerId ? "bg-[#000]" : "bg-[#38c776]"
-                      } text-[#fff] h-min`}
+                      className={`px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed max-w-md shadow-xs ${
+                        isMe
+                          ? "bg-[#ee4d2d] text-white rounded-br-xs"
+                          : "bg-white text-gray-800 border border-gray-200 rounded-bl-xs"
+                      }`}
                     >
-                      <p>{item.text}</p>
+                      {item.text}
                     </div>
+                  )}
 
-                    <p className="text-[12px] text-[#000000d3] pt-1">
-                      {format(item.createdAt)}
-                    </p>
-                  </div>
-                )}
+                  <p className="text-[10px] text-gray-400 px-1">
+                    {item.createdAt ? format(item.createdAt) : ""}
+                  </p>
+                </div>
               </div>
             );
-          })}
+          })
+        ) : (
+          <div className="h-full flex items-center justify-center text-gray-400 text-xs">
+            Bắt đầu nhắn tin tư vấn với người mua...
+          </div>
+        )}
       </div>
 
-      {/* send message input */}
+      {/* Input Box */}
       <form
-        aria-required={true}
-        className="p-3 relative w-full flex justify-between items-center"
         onSubmit={sendMessageHandler}
+        className="p-3 bg-white border-t border-gray-200 flex items-center gap-2"
       >
-        <div className="w-[30px]">
+        <div>
           <input
             type="file"
-            name=""
-            id="image"
+            id="chat-image"
             className="hidden"
             onChange={handleImageUpload}
           />
-          <label htmlFor="image">
-            <TfiGallery className="cursor-pointer" size={20} />
+          <label
+            htmlFor="chat-image"
+            className="p-2 text-gray-500 hover:text-[#ee4d2d] hover:bg-orange-50 rounded-full cursor-pointer transition flex items-center justify-center"
+            title="Gửi hình ảnh"
+          >
+            <TfiGallery size={18} />
           </label>
         </div>
-        <div className="w-full">
-          <input
-            type="text"
-            required
-            placeholder="Enter your message..."
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            className={`${styles.input}`}
-          />
-          <input type="submit" value="Send" className="hidden" id="send" />
-          <label htmlFor="send">
-            <AiOutlineSend
-              size={20}
-              className="absolute right-4 top-5 cursor-pointer"
-            />
-          </label>
-        </div>
+
+        <input
+          type="text"
+          placeholder="Nhập tin nhắn tư vấn khách hàng..."
+          value={newMessage}
+          onChange={(e) => setNewMessage(e.target.value)}
+          className="flex-1 px-4 py-2 bg-gray-50 border border-gray-200 rounded-full text-xs text-gray-800 outline-none focus:border-[#ee4d2d] focus:bg-white transition"
+        />
+
+        <button
+          type="submit"
+          disabled={!newMessage.trim()}
+          className="p-2.5 bg-[#ee4d2d] hover:bg-[#d73211] disabled:opacity-40 text-white rounded-full transition shadow-xs cursor-pointer flex items-center justify-center shrink-0"
+        >
+          <AiOutlineSend size={16} />
+        </button>
       </form>
     </div>
   );

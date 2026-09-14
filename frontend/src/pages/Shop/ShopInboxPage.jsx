@@ -7,11 +7,13 @@ const ShopInboxPage = () => {
     return (
         <div>
             <DashboardHeader />
-            <div className="flex items-start justify-between w-full">
-                <div className="w-[80px] 800px:w-[330px]">
+            <div className="flex justify-between w-full">
+                <div className="w-[80px] 800px:w-[330px] shrink-0">
                     <DashboardSideBar active={8} />
                 </div>
-                <DashboardMessages />
+                <div className="w-full justify-center flex min-w-0">
+                    <DashboardMessages />
+                </div>
             </div>
         </div>
     )

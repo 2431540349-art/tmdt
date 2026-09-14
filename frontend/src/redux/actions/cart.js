@@ -1,14 +1,13 @@
-// add To cart
+import { safeSetItem } from "../../utils/storageHelper";
 
+// add To cart
 export const addTocart = (data) => async (dispatch, getState) => {
   dispatch({
     type: "addToCart",
     payload: data,
   });
 
-  /* `localStorage.setItem("cartItems", JSON.stringify(getState().cart.cart));` is storing the cart
-  items in the browser's local storage. */
-  localStorage.setItem("cartItems", JSON.stringify(getState().cart.cart));
+  safeSetItem("cartItems", getState().cart.cart);
   return data;
 };
 
@@ -18,7 +17,7 @@ export const removeFromCart = (data) => async (dispatch, getState) => {
     type: "removeFromCart",
     payload: data._id,
   });
-  localStorage.setItem("cartItems", JSON.stringify(getState().cart.cart));
+  safeSetItem("cartItems", getState().cart.cart);
   return data;
 };
 

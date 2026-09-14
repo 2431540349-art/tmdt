@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import styles from "../../../styles/styles";
 import {
     AiFillHeart,
@@ -16,12 +16,13 @@ import { addTocart } from '../../../redux/actions/cart';
 import { toast } from 'react-toastify';
 import Ratings from "../../Products/Ratings";
 
-const ProductCard = ({ data, isEvent, isFlashSale, showProgress }) => {
+const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) => {
     const { wishlist } = useSelector((state) => state.wishlist);
     const { cart } = useSelector((state) => state.cart);
     const [click, setClick] = useState(false);
     const [open, setOpen] = useState(false);
     const dispatch = useDispatch();
+    const navigate = useNavigate();
 
     const getImageUrl = (img) => {
         if (!img) return "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
@@ -69,6 +70,19 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress }) => {
         }
     };
 
+    const handleBuyNow = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (data.stock < 1) {
+            toast.error("Sản phẩm hiện đã hết hàng!");
+            return;
+        }
+        const cartData = { ...data, qty: 1 };
+        dispatch(addTocart(cartData));
+        toast.success("Chuyển đến trang thanh toán...");
+        navigate("/checkout");
+    };
+
     const price = data.discountPrice || data.originalPrice;
     const discountPercent =
         data.originalPrice && data.originalPrice > price
@@ -84,15 +98,15 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress }) => {
             <div className='w-full bg-white border border-gray-100 hover:border-[#ee4d2d] hover:shadow-lg transition-all duration-300 rounded-lg relative cursor-pointer group flex flex-col overflow-hidden h-full'>
                 {/* Discount Ribbon Badge */}
                 {discountPercent && (
-                    <div className="absolute top-0 right-0 bg-[#ffe100] text-[#ee4d2d] text-[11px] font-extrabold px-2 py-0.5 z-10 rounded-bl-lg shadow-xs flex flex-col items-center leading-none">
+                    <div className="absolute top-0 right-0 bg-[#ffe100] text-[#ee4d2d] text-[11px] font-medium px-2 py-0.5 z-10 rounded-bl-lg shadow-xs flex flex-col items-center leading-none">
                         <span>{discountPercent}%</span>
-                        <span className="text-[9px] text-gray-800 uppercase font-bold">GIẢM</span>
+                        <span className="text-[9px] text-gray-800 uppercase font-medium">GIẢM</span>
                     </div>
                 )}
 
                 {/* Left Tag: Trả góp 0% */}
                 <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
-                    <span className="bg-[#ee4d2d] text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs">
+                    <span className="bg-[#ee4d2d] text-white text-[9px] font-medium px-1.5 py-0.5 rounded shadow-xs">
                         Trả góp 0%
                     </span>
                 </div>
@@ -152,18 +166,18 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress }) => {
                         {/* Rating & Sold count */}
                         <div className='flex items-center justify-between text-[11px] text-gray-500 mb-1'>
                             <Ratings rating={data?.ratings || 5} />
-                            <span>Đã bán {soldCount}</span>
+                            <span className="font-medium">Đã bán {soldCount}</span>
                         </div>
 
                         {/* Price Row */}
                         <div className='flex items-baseline justify-between'>
-                            <div className='flex items-baseline gap-1.5 flex-wrap'>
-                                <h5 className='text-sm sm:text-base text-[#ee4d2d] font-bold'>
-                                    {price}$
+                            <div className='flex items-baseline gap-1 flex-wrap'>
+                                <h5 className='text-sm sm:text-base text-[#ee4d2d] font-medium'>
+                                    {price ? Number(price).toLocaleString("vi-VN") : 0} ₫
                                 </h5>
                                 {data.originalPrice && data.originalPrice > price ? (
-                                    <h4 className='text-[11px] text-gray-400 line-through'>
-                                        {data.originalPrice}$
+                                    <h4 className='text-[11px] text-gray-400 line-through font-normal'>
+                                        {Number(data.originalPrice).toLocaleString("vi-VN")} ₫
                                     </h4>
                                 ) : null}
                             </div>
@@ -176,10 +190,20 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress }) => {
                                     className="absolute left-0 top-0 h-full bg-gradient-to-r from-orange-500 to-[#ee4d2d] rounded-full transition-all duration-500"
                                     style={{ width: `${progressPercent}%` }}
                                 ></div>
-                                <span className="relative z-10 text-[9px] font-bold text-white uppercase tracking-tight flex items-center gap-0.5">
+                                <span className="relative z-10 text-[9px] font-medium text-white uppercase tracking-tight flex items-center gap-0.5">
                                     <AiOutlineThunderbolt size={10} /> ĐÃ BÁN {soldCount}
                                 </span>
                             </div>
+                        )}
+
+                        {/* Buy Now Button */}
+                        {showBuyNow && (
+                            <button
+                                onClick={handleBuyNow}
+                                className="mt-2.5 w-full bg-[#ee4d2d] hover:bg-[#d73211] active:scale-95 text-white font-bold text-xs py-1.5 px-3 rounded shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                            >
+                                <span>Mua Ngay</span>
+                            </button>
                         )}
                     </div>
                 </div>

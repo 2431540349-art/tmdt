@@ -1,15 +1,28 @@
 import { categoriesData } from "../static/data";
 
 const CUSTOM_CATEGORIES_KEY = "shopee_custom_categories";
+const OVERRIDES_KEY = "shopee_category_overrides";
 
 /**
- * Get all categories merged from default data.js and localStorage custom categories
+ * Get all categories merged from default data.js and localStorage custom categories & overrides
  */
 export const getAllCategories = () => {
   try {
-    const saved = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
-    const customCategories = saved ? JSON.parse(saved) : [];
-    return [...categoriesData, ...customCategories];
+    const savedCustom = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+    const customCategories = savedCustom ? JSON.parse(savedCustom) : [];
+
+    const savedOverrides = localStorage.getItem(OVERRIDES_KEY);
+    const overrides = savedOverrides ? JSON.parse(savedOverrides) : {};
+
+    const all = [...categoriesData, ...customCategories];
+
+    return all.map((cat) => {
+      const key = cat.id || cat.title;
+      if (overrides[key]) {
+        return { ...cat, ...overrides[key] };
+      }
+      return cat;
+    });
   } catch (error) {
     console.error("Error loading custom categories:", error);
     return categoriesData;
@@ -55,6 +68,42 @@ export const addNewCategory = (categoryObj) => {
   window.dispatchEvent(new Event("shopee_categories_updated"));
 
   return newCategory;
+};
+
+/**
+ * Update an existing category's image or details
+ */
+export const updateCategoryDetails = (identifier, newImageUrl, newTitle, newSubTitle) => {
+  const savedOverrides = localStorage.getItem(OVERRIDES_KEY);
+  const overrides = savedOverrides ? JSON.parse(savedOverrides) : {};
+
+  overrides[identifier] = {
+    ...(overrides[identifier] || {}),
+    ...(newImageUrl ? { image_Url: newImageUrl } : {}),
+    ...(newTitle ? { title: newTitle } : {}),
+    ...(newSubTitle !== undefined ? { subTitle: newSubTitle } : {}),
+  };
+
+  localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
+
+  const savedCustom = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+  if (savedCustom) {
+    const customCategories = JSON.parse(savedCustom);
+    const updated = customCategories.map((c) => {
+      if (c.id === identifier || c.title === identifier) {
+        return {
+          ...c,
+          ...(newImageUrl ? { image_Url: newImageUrl } : {}),
+          ...(newTitle ? { title: newTitle } : {}),
+          ...(newSubTitle !== undefined ? { subTitle: newSubTitle } : {}),
+        };
+      }
+      return c;
+    });
+    localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(updated));
+  }
+
+  window.dispatchEvent(new Event("shopee_categories_updated"));
 };
 
 /**

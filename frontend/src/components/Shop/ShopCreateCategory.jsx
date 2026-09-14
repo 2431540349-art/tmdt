@@ -1,18 +1,38 @@
 import React, { useEffect, useState } from "react";
-import { getAllCategories, addNewCategory, deleteCustomCategory } from "../../utils/categoryHelper";
-import { AiOutlinePlusCircle, AiOutlineDelete, AiOutlineSearch, AiOutlineCamera, AiOutlineLink } from "../../Assests/phosphorIcons";
+import {
+  getAllCategories,
+  addNewCategory,
+  deleteCustomCategory,
+  updateCategoryDetails,
+} from "../../utils/categoryHelper";
+import {
+  AiOutlinePlusCircle,
+  AiOutlineDelete,
+  AiOutlineSearch,
+  AiOutlineCamera,
+  AiOutlineLink,
+  AiOutlineEdit,
+} from "../../Assests/phosphorIcons";
 import { toast } from "react-toastify";
 
 const ShopCreateCategory = () => {
   const [categories, setCategories] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [openModal, setOpenModal] = useState(false);
+  const [openEditModal, setOpenEditModal] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
 
-  // Form states
+  // Form states (Create)
   const [title, setTitle] = useState("");
   const [subTitle, setSubTitle] = useState("");
   const [imageType, setImageType] = useState("device"); // 'device' | 'url'
   const [imageUrl, setImageUrl] = useState("");
+
+  // Edit states
+  const [editTitle, setEditTitle] = useState("");
+  const [editSubTitle, setEditSubTitle] = useState("");
+  const [editImgType, setEditImgType] = useState("device");
+  const [editImageUrl, setEditImageUrl] = useState("");
 
   const loadData = () => {
     setCategories(getAllCategories());
@@ -28,7 +48,7 @@ const ShopCreateCategory = () => {
     };
   }, []);
 
-  const handleFileChange = (e) => {
+  const handleFileChange = (e, isEdit = false) => {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
@@ -37,7 +57,11 @@ const ShopCreateCategory = () => {
       }
       const reader = new FileReader();
       reader.onload = () => {
-        setImageUrl(reader.result);
+        if (isEdit) {
+          setEditImageUrl(reader.result);
+        } else {
+          setImageUrl(reader.result);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -66,6 +90,33 @@ const ShopCreateCategory = () => {
     }
   };
 
+  const handleOpenEdit = (item) => {
+    if (!item.isCustom) {
+      toast.info("Danh mục mặc định của sàn - Chỉ Admin sàn mới có quyền chỉnh sửa!");
+      return;
+    }
+    setEditingItem(item);
+    setEditTitle(item.title || "");
+    setEditSubTitle(item.subTitle || "");
+    setEditImageUrl(item.image_Url || "");
+    setEditImgType("device");
+    setOpenEditModal(true);
+  };
+
+  const handleSaveEditCategory = (e) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    try {
+      const key = editingItem.id || editingItem.title;
+      updateCategoryDetails(key, editImageUrl, editTitle, editSubTitle);
+      toast.success("Cập nhật danh mục thành công!");
+      setOpenEditModal(false);
+      setEditingItem(null);
+    } catch (err) {
+      toast.error("Lỗi khi cập nhật danh mục!");
+    }
+  };
+
   const handleDelete = (id, catTitle) => {
     if (window.confirm(`Bạn có chắc muốn xóa danh mục "${catTitle}"?`)) {
       deleteCustomCategory(id);
@@ -78,13 +129,13 @@ const ShopCreateCategory = () => {
   );
 
   return (
-    <div className="w-full p-6 bg-[#f5f5f5] min-h-[calc(100vh-60px)]">
+    <div className="w-full p-6 bg-[#f5f5f5] min-h-[calc(100vh-60px)] font-sans">
       {/* Header */}
       <div className="flex flex-col 800px:flex-row 800px:items-center justify-between mb-6 gap-4">
         <div>
-          <h3 className="text-2xl font-bold text-gray-800">Quản Lý Danh Mục Sản Phẩm</h3>
+          <h3 className="text-2xl font-bold text-gray-800">Danh Mục Sản Phẩm Của Shop</h3>
           <p className="text-sm text-gray-500 mt-1">
-            Tạo và quản lý các loại/danh mục sản phẩm dùng cho Kênh Người Bán Shopee
+            Quản lý các danh mục do Shop tự tạo & Xem danh mục hệ thống sàn Shopee
           </p>
         </div>
         <button
@@ -92,10 +143,10 @@ const ShopCreateCategory = () => {
             resetForm();
             setOpenModal(true);
           }}
-          className="bg-[#ee4d2d] hover:bg-[#d73211] text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition-colors cursor-pointer w-fit"
+          className="bg-[#ee4d2d] hover:bg-[#d73211] text-white font-medium px-4 py-2.5 rounded-lg flex items-center gap-2 shadow-sm transition-colors cursor-pointer w-fit text-sm"
         >
           <AiOutlinePlusCircle size={20} />
-          <span>Tạo danh mục mới</span>
+          <span>Thêm danh mục shop bán</span>
         </button>
       </div>
 
@@ -111,53 +162,80 @@ const ShopCreateCategory = () => {
           />
           <AiOutlineSearch className="absolute left-3 top-2.5 text-gray-400" size={18} />
         </div>
-        <div className="text-sm text-gray-600 font-medium">
-          Tổng số danh mục: <span className="text-[#ee4d2d] font-bold">{categories.length}</span>
+        <div className="text-xs text-gray-600 font-normal flex items-center gap-3">
+          <span>Tổng số danh mục: <strong className="text-[#ee4d2d] font-semibold">{categories.length}</strong></span>
+          <span className="text-gray-300">|</span>
+          <span>Do Shop tạo: <strong className="text-orange-600 font-semibold">{categories.filter(c => c.isCustom).length}</strong></span>
         </div>
       </div>
 
-      {/* Categories Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 1300px:grid-cols-4 gap-4">
+      {/* Categories Grid - Compact Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
         {filteredCategories.map((item) => (
           <div
             key={item.id || item.title}
-            className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-center gap-4 hover:shadow-md transition-shadow relative group"
+            className={`bg-white rounded-lg shadow-2xs border border-gray-100 p-2.5 flex flex-col items-center justify-between text-center transition-all relative group h-[148px] ${
+              item.isCustom ? "hover:shadow-md hover:border-[#ee4d2d]/30" : "opacity-90 bg-gray-50/50"
+            }`}
           >
-            <img
-              src={item.image_Url}
-              alt={item.title}
-              className="w-16 h-16 object-cover rounded-lg bg-gray-50 border border-gray-100 flex-shrink-0"
-              onError={(e) => {
-                e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
-              }}
-            />
-            <div className="flex-1 min-w-0">
-              <h4 className="font-semibold text-gray-800 text-sm truncate">{item.title}</h4>
-              <p className="text-xs text-gray-500 truncate mt-0.5">
-                {item.subTitle || "Danh mục sản phẩm"}
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                {item.isCustom ? (
-                  <span className="bg-orange-50 text-[#ee4d2d] text-[10px] font-semibold px-2 py-0.5 rounded border border-[#ee4d2d]/20">
-                    Người bán tạo
-                  </span>
-                ) : (
-                  <span className="bg-gray-100 text-gray-600 text-[10px] font-medium px-2 py-0.5 rounded">
-                    Mặc định
+            {/* Action buttons (Only available for Shop Custom Categories) */}
+            {item.isCustom && (
+              <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                <button
+                  onClick={() => handleOpenEdit(item)}
+                  title="Chỉnh sửa danh mục"
+                  className="bg-white/90 text-gray-600 hover:text-[#ee4d2d] p-1 rounded-full shadow-xs hover:bg-orange-50 cursor-pointer border border-gray-200"
+                >
+                  <AiOutlineEdit size={13} />
+                </button>
+                <button
+                  onClick={() => handleDelete(item.id, item.title)}
+                  title="Xóa danh mục này"
+                  className="bg-white/90 text-gray-400 hover:text-red-600 p-1 rounded-full shadow-xs hover:bg-red-50 cursor-pointer border border-gray-200"
+                >
+                  <AiOutlineDelete size={13} />
+                </button>
+              </div>
+            )}
+
+            <div
+              className="w-full flex-1 flex flex-col items-center justify-center pt-1 cursor-pointer"
+              onClick={() => handleOpenEdit(item)}
+            >
+              <div className="relative group/img">
+                <img
+                  src={item.image_Url}
+                  alt={item.title}
+                  className="w-12 h-12 object-cover rounded-md bg-gray-50 border border-gray-100 mb-1.5 shadow-2xs group-hover/img:scale-105 transition-transform"
+                  onError={(e) => {
+                    e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                  }}
+                />
+                {item.isCustom && (
+                  <span className="absolute inset-0 bg-black/30 rounded-md opacity-0 group-hover/img:opacity-100 flex items-center justify-center text-white text-[10px] font-medium transition-opacity">
+                    Đổi ảnh
                   </span>
                 )}
               </div>
+              <h4 className="font-medium text-gray-800 text-[11.5px] leading-tight line-clamp-1 w-full px-0.5" title={item.title}>
+                {item.title}
+              </h4>
+              <p className="text-[10px] text-gray-400 line-clamp-1 w-full mt-0.5 px-0.5 font-normal">
+                {item.subTitle || "Danh mục"}
+              </p>
             </div>
 
-            {item.isCustom && (
-              <button
-                onClick={() => handleDelete(item.id, item.title)}
-                title="Xóa danh mục này"
-                className="text-gray-400 hover:text-red-600 p-1.5 rounded-full hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-              >
-                <AiOutlineDelete size={18} />
-              </button>
-            )}
+            <div className="w-full pt-1 border-t border-gray-100 mt-1">
+              {item.isCustom ? (
+                <span className="bg-orange-50 text-[#ee4d2d] text-[9px] font-medium px-1.5 py-0.5 rounded border border-[#ee4d2d]/20 inline-block w-full truncate">
+                  Shop tự tạo
+                </span>
+              ) : (
+                <span className="bg-gray-100 text-gray-400 text-[9px] font-normal px-1.5 py-0.5 rounded inline-block w-full truncate" title="Chỉ Admin sàn mới có quyền sửa">
+                  Mặc định sàn
+                </span>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -196,7 +274,6 @@ const ShopCreateCategory = () => {
                 />
               </div>
 
-              {/* Image Source Type Tabs */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh Minh Họa Danh Mục</label>
                 <div className="flex items-center gap-2 mb-3">
@@ -234,79 +311,196 @@ const ShopCreateCategory = () => {
                 </div>
 
                 {imageType === "device" ? (
-                  <div>
-                    <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
-                      <div className="flex flex-col items-center justify-center pt-3 pb-3">
-                        <AiOutlineCamera className="w-8 h-8 mb-1 text-gray-400" />
-                        <p className="text-xs text-gray-500 font-medium">Nhấp để chọn ảnh từ máy tính/thiết bị</p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">PNG, JPG, WEBP (Tối đa 5MB)</p>
-                      </div>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-                ) : (
-                  <div>
+                  <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                    <div className="flex flex-col items-center justify-center pt-3 pb-3">
+                      <AiOutlineCamera className="w-8 h-8 mb-1 text-gray-400" />
+                      <p className="text-xs text-gray-500 font-medium">Nhấp để chọn ảnh từ máy tính/thiết bị</p>
+                      <p className="text-[11px] text-gray-400 mt-0.5">PNG, JPG, WEBP (Tối đa 5MB)</p>
+                    </div>
                     <input
-                      type="url"
-                      value={imageUrl}
-                      onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder="https://example.com/danh-muc-anh.jpg"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#ee4d2d] text-sm"
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileChange(e, false)}
+                      className="hidden"
                     />
-                  </div>
+                  </label>
+                ) : (
+                  <input
+                    type="url"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://example.com/image.png"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#ee4d2d] text-sm"
+                  />
                 )}
 
-                {/* Preview Box */}
                 {imageUrl && (
-                  <div className="mt-3 p-2 bg-gray-50 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  <div className="mt-3 p-2 bg-gray-50 rounded-lg border border-gray-200 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
                       <img
                         src={imageUrl}
                         alt="Preview"
-                        className="w-12 h-12 object-cover rounded-md border border-gray-200"
+                        className="w-10 h-10 object-cover rounded border border-gray-300"
                         onError={(e) => {
                           e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
                         }}
                       />
-                      <div>
-                        <p className="text-xs font-semibold text-gray-700">Xem trước ảnh</p>
-                        <p className="text-[11px] text-gray-500">
-                          {imageType === "device" ? "Ảnh từ thiết bị" : "Đường dẫn URL"}
-                        </p>
-                      </div>
+                      <span className="text-xs text-gray-600 font-medium">Đã chọn ảnh</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setImageUrl("")}
-                      className="text-xs text-red-500 hover:text-red-700 font-medium cursor-pointer"
+                      className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
                     >
-                      Xóa ảnh
+                      Xóa
                     </button>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 mt-6">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
                 <button
                   type="button"
-                  onClick={() => {
-                    resetForm();
-                    setOpenModal(false);
-                  }}
+                  onClick={() => setOpenModal(false)}
                   className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg font-medium cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-sm bg-[#ee4d2d] hover:bg-[#d73211] text-white font-medium rounded-lg shadow-sm cursor-pointer"
+                  className="px-5 py-2 text-sm bg-[#ee4d2d] text-white font-medium rounded-lg shadow-sm hover:bg-[#d73211] cursor-pointer"
                 >
-                  Lưu Danh Mục
+                  Tạo danh mục
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Category Image Modal */}
+      {openEditModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative animate-fadeIn">
+            <h3 className="text-lg font-bold text-gray-800 mb-1">
+              Đổi Ảnh Danh Mục: <span className="text-[#ee4d2d]">{editingItem?.title}</span>
+            </h3>
+            <p className="text-xs text-gray-500 mb-4 border-b border-gray-100 pb-3">
+              Ảnh mới sẽ cập nhật hiển thị trên trang chủ và toàn hệ thống ngay lập tức
+            </p>
+
+            <form onSubmit={handleSaveEditCategory} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Tên danh mục</label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#ee4d2d]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Mô tả ngắn</label>
+                <input
+                  type="text"
+                  value={editSubTitle}
+                  onChange={(e) => setEditSubTitle(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#ee4d2d]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-2">Chọn Ảnh Mới Thay Thế</label>
+                <div className="flex items-center gap-2 mb-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditImgType("device");
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer border ${
+                      editImgType === "device"
+                        ? "bg-orange-50 border-[#ee4d2d] text-[#ee4d2d]"
+                        : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    <AiOutlineCamera size={16} />
+                    <span>Tải từ máy tính</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditImgType("url");
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer border ${
+                      editImgType === "url"
+                        ? "bg-orange-50 border-[#ee4d2d] text-[#ee4d2d]"
+                        : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    <AiOutlineLink size={16} />
+                    <span>Dùng Link (URL)</span>
+                  </button>
+                </div>
+
+                {editImgType === "device" ? (
+                  <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                    <AiOutlineCamera className="w-6 h-6 mb-1 text-gray-400" />
+                    <p className="text-xs text-gray-500 font-medium">Nhấp để chọn ảnh mới từ thiết bị</p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileChange(e, true)}
+                      className="hidden"
+                    />
+                  </label>
+                ) : (
+                  <input
+                    type="url"
+                    value={editImageUrl}
+                    onChange={(e) => setEditImageUrl(e.target.value)}
+                    placeholder="https://example.com/new-image.jpg"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#ee4d2d]"
+                  />
+                )}
+
+                {editImageUrl && (
+                  <div className="mt-3 p-2 bg-[#ee4d2d]/5 rounded-lg border border-[#ee4d2d]/20 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <img
+                        src={editImageUrl}
+                        alt="Preview"
+                        className="w-12 h-12 object-cover rounded-md border border-gray-300"
+                        onError={(e) => {
+                          e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                        }}
+                      />
+                      <div>
+                        <span className="text-xs text-gray-800 font-bold block">Xem trước ảnh mới</span>
+                        <span className="text-[10px] text-gray-500">Sẵn sàng để lưu</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenEditModal(false);
+                    setEditingItem(null);
+                  }}
+                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#ee4d2d] hover:bg-[#d73211] rounded-lg shadow-sm cursor-pointer"
+                >
+                  Lưu Thay Đổi Ảnh
                 </button>
               </div>
             </form>

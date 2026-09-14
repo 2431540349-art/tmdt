@@ -210,7 +210,7 @@ const AllProducts = () => {
       row.push({
         id: item._id,
         name: item.name,
-        price: "US$ " + item.discountPrice,
+        price: (item.discountPrice ? Number(item.discountPrice).toLocaleString("vi-VN") : 0) + " ₫",
         Stock: item.stock,
         sold: item.sold_out,
         rawItem: item,
@@ -298,7 +298,7 @@ const AllProducts = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Giá gốc ($)</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Giá gốc (₫)</label>
                   <input
                     type="number"
                     value={originalPrice}
@@ -310,7 +310,7 @@ const AllProducts = () => {
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">
-                    Giá bán ($) <span className="text-red-500">*</span>
+                    Giá bán (₫) <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"

@@ -1,94 +1,171 @@
 import React from "react";
-import { AiOutlineFolderAdd, AiOutlineGift } from "../../../Assests/phosphorIcons";
-import { FiPackage, FiShoppingBag } from "../../../Assests/phosphorIcons";
+import {
+  AiOutlineDashboard,
+  AiOutlineFolderAdd,
+  AiOutlineGift,
+  AiOutlineAppstore,
+  AiOutlineThunderbolt,
+  AiOutlineSetting,
+  AiOutlineMoneyCollect,
+  AiOutlinePlusCircle,
+} from "../../../Assests/phosphorIcons";
+import { FiPackage, FiShoppingBag, FiTruck } from "../../../Assests/phosphorIcons";
 import { MdOutlineLocalOffer } from "../../../Assests/phosphorIcons";
-import { RxDashboard } from "../../../Assests/phosphorIcons";
-import { VscNewFile } from "../../../Assests/phosphorIcons";
-import { CiMoneyBill, CiSettings } from "../../../Assests/phosphorIcons";
 import { Link } from "react-router-dom";
 import { BiMessageSquareDetail } from "../../../Assests/phosphorIcons";
-import { HiOutlineReceiptRefund } from "../../../Assests/phosphorIcons";
+import { HiOutlineReceiptRefund, HiOutlineShoppingBag } from "../../../Assests/phosphorIcons";
+import { IoIosArrowForward } from "../../../Assests/phosphorIcons";
 
 const DashboardSideBar = ({ active }) => {
+    const menuGroups = [
+        {
+            title: "QUẢN LÝ TỔNG QUAN",
+            items: [
+                {
+                    id: 1,
+                    name: "Bảng Điều Khiển",
+                    path: "/dashboard",
+                    icon: AiOutlineDashboard,
+                },
+            ],
+        },
+        {
+            title: "QUẢN LÝ ĐƠN HÀNG",
+            items: [
+                {
+                    id: 2,
+                    name: "Tất Cả Đơn Hàng",
+                    path: "/dashboard-orders",
+                    icon: HiOutlineShoppingBag,
+                },
+                {
+                    id: 10,
+                    name: "Trả Hàng & Hoàn Tiền",
+                    path: "/dashboard-refunds",
+                    icon: HiOutlineReceiptRefund,
+                },
+            ],
+        },
+        {
+            title: "QUẢN LÝ SẢN PHẨM",
+            items: [
+                {
+                    id: 3,
+                    name: "Tất Cả Sản Phẩm",
+                    path: "/dashboard-products",
+                    icon: FiPackage,
+                },
+                {
+                    id: 4,
+                    name: "Thêm Sản Phẩm Mới",
+                    path: "/dashboard-create-product",
+                    icon: AiOutlinePlusCircle,
+                },
+                {
+                    id: 12,
+                    name: "Quản Lý Danh Mục",
+                    path: "/dashboard-categories",
+                    icon: AiOutlineAppstore,
+                },
+            ],
+        },
+        {
+            title: "KÊNH MARKETING",
+            items: [
+                {
+                    id: 5,
+                    name: "Chương Trình Của Tôi",
+                    path: "/dashboard-events",
+                    icon: MdOutlineLocalOffer,
+                },
+                {
+                    id: 6,
+                    name: "Tạo Chương Trình Mới",
+                    path: "/dashboard-create-event",
+                    icon: AiOutlineThunderbolt,
+                },
+                {
+                    id: 9,
+                    name: "Mã Giảm Giá Của Tôi",
+                    path: "/dashboard-coupouns",
+                    icon: AiOutlineGift,
+                },
+            ],
+        },
+        {
+            title: "TÀI CHÍNH & CHAT",
+            items: [
+                {
+                    id: 8,
+                    name: "Quản Lý Chat",
+                    path: "/dashboard-messages",
+                    icon: BiMessageSquareDetail,
+                },
+                {
+                    id: 7,
+                    name: "Số Dư Tài Khoản",
+                    path: "/dashboard-withdraw-money",
+                    icon: AiOutlineMoneyCollect,
+                },
+            ],
+        },
+        {
+            title: "CÀI ĐẶT GIAN HÀNG",
+            items: [
+                {
+                    id: 11,
+                    name: "Thiết Lập Shop",
+                    path: "/settings",
+                    icon: AiOutlineSetting,
+                },
+            ],
+        },
+    ];
+
     return (
-        <div className="w-full min-h-[calc(100vh-60px)] bg-white shadow-sm border-r border-gray-200 overflow-y-scroll sticky top-[60px] left-0 z-10 py-4">
-            
-            <div className="px-4 mb-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Quản lý tổng quan</h3>
-                <Link to="/dashboard" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 1 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <RxDashboard size={20} color={`${active === 1 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 1 ? "text-shopee-orange" : "text-gray-700"}`}>Bảng điều khiển</h5>
-                </Link>
-            </div>
-
-            <div className="px-4 mb-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 mt-4">Quản lý Đơn hàng</h3>
-                <Link to="/dashboard-orders" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 2 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <FiShoppingBag size={20} color={`${active === 2 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 2 ? "text-shopee-orange" : "text-gray-700"}`}>Tất cả đơn hàng</h5>
-                </Link>
-                <Link to="/dashboard-refunds" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 10 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <HiOutlineReceiptRefund size={20} color={`${active === 10 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 10 ? "text-shopee-orange" : "text-gray-700"}`}>Đơn trả hàng/Hoàn tiền</h5>
-                </Link>
-            </div>
-
-            <div className="px-4 mb-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 mt-4">Quản lý Sản phẩm</h3>
-                <Link to="/dashboard-products" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 3 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <FiPackage size={20} color={`${active === 3 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 3 ? "text-shopee-orange" : "text-gray-700"}`}>Tất cả sản phẩm</h5>
-                </Link>
-                <Link to="/dashboard-create-product" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 4 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <AiOutlineFolderAdd size={20} color={`${active === 4 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 4 ? "text-shopee-orange" : "text-gray-700"}`}>Thêm sản phẩm mới</h5>
-                </Link>
-                <Link to="/dashboard-categories" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 12 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <VscNewFile size={20} color={`${active === 12 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 12 ? "text-shopee-orange" : "text-gray-700"}`}>Quản lý danh mục</h5>
-                </Link>
-            </div>
-
-            <div className="px-4 mb-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 mt-4">Kênh Marketing</h3>
-                <Link to="/dashboard-events" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 5 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <MdOutlineLocalOffer size={20} color={`${active === 5 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 5 ? "text-shopee-orange" : "text-gray-700"}`}>Chương trình của tôi</h5>
-                </Link>
-                <Link to="/dashboard-create-event" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 6 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <VscNewFile size={20} color={`${active === 6 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 6 ? "text-shopee-orange" : "text-gray-700"}`}>Tạo chương trình mới</h5>
-                </Link>
-                <Link to="/dashboard-coupouns" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 9 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <AiOutlineGift size={20} color={`${active === 9 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 9 ? "text-shopee-orange" : "text-gray-700"}`}>Mã giảm giá của tôi</h5>
-                </Link>
-            </div>
-
-            <div className="px-4 mb-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 mt-4">Chăm sóc khách hàng</h3>
-                <Link to="/dashboard-messages" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 8 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <BiMessageSquareDetail size={20} color={`${active === 8 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 8 ? "text-shopee-orange" : "text-gray-700"}`}>Quản lý Chat</h5>
-                </Link>
-            </div>
-
-            <div className="px-4 mb-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 mt-4">Tài chính</h3>
-                <Link to="/dashboard-withdraw-money" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 7 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <CiMoneyBill size={20} color={`${active === 7 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 7 ? "text-shopee-orange" : "text-gray-700"}`}>Số dư tài khoản</h5>
-                </Link>
-            </div>
-
-            <div className="px-4 mb-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 mt-4">Quản lý Shop</h3>
-                <Link to="/settings" className={`w-full flex items-center px-2 py-2 rounded-sm transition-colors ${active === 11 ? "bg-orange-50" : "hover:bg-gray-50"}`}>
-                    <CiSettings size={20} color={`${active === 11 ? "#ee4d2d" : "#666"}`} />
-                    <h5 className={`hidden 800px:block pl-3 text-[14px] font-[500] ${active === 11 ? "text-shopee-orange" : "text-gray-700"}`}>Thiết lập Shop</h5>
-                </Link>
-            </div>
-
+        <div className="w-full min-h-[calc(100vh-65px)] bg-white border-r border-gray-200 overflow-y-auto sticky top-[65px] left-0 z-10 py-3 rounded-none select-none">
+            {menuGroups.map((group, gIdx) => (
+                <div key={gIdx} className="mb-3">
+                    <div className="px-4 pb-1 mb-1 border-t border-gray-100 first:border-t-0 pt-2 first:pt-0">
+                        <h3 className="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider">
+                            {group.title}
+                        </h3>
+                    </div>
+                    {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = active === item.id;
+                        return (
+                            <Link
+                                key={item.id}
+                                to={item.path}
+                                className={`w-full flex items-center justify-between px-4 py-2.5 rounded-none transition-all duration-150 ${
+                                    isActive
+                                        ? "bg-orange-50/90 text-[#ee4d2d] border-l-4 border-l-[#ee4d2d] font-bold"
+                                        : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium"
+                                }`}
+                            >
+                                <div className="flex items-center">
+                                    <Icon
+                                        size={19}
+                                        color={isActive ? "#ee4d2d" : "#555"}
+                                        className="shrink-0 transition-colors"
+                                    />
+                                    <h5
+                                        className={`hidden 800px:block pl-3 text-[13.5px] leading-none ${
+                                            isActive ? "text-[#ee4d2d]" : "text-gray-700"
+                                        }`}
+                                    >
+                                        {item.name}
+                                    </h5>
+                                </div>
+                                {isActive && (
+                                    <IoIosArrowForward size={12} className="hidden 800px:block text-[#ee4d2d]" />
+                                )}
+                            </Link>
+                        );
+                    })}
+                </div>
+            ))}
         </div>
     );
 };

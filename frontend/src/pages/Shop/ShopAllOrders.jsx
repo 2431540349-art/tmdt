@@ -8,10 +8,10 @@ const ShopAllOrders = () => {
         <div>
             <DashboardHeader />
             <div className="flex justify-between w-full">
-                <div className="w-[80px] 800px:w-[330px]">
+                <div className="w-[80px] 800px:w-[330px] shrink-0">
                     <DashboardSideBar active={2} />
                 </div>
-                <div className="w-full justify-center flex">
+                <div className="w-full justify-center flex min-w-0">
                     <AllOrders />
                 </div>
             </div>

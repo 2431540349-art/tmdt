@@ -23,8 +23,9 @@ const Hero = () => {
 
   useEffect(() => {
     loadData();
-    const handleBannerUpdate = () => loadData();
-    window.addEventListener("shopee_banners_updated", handleBannerUpdate);
+    const handleUpdate = () => loadData();
+    window.addEventListener("shopee_banners_updated", handleUpdate);
+    window.addEventListener("shopee_categories_updated", handleUpdate);
     const interval = setInterval(() => {
       setBanners((currentList) => {
         if (currentList.length > 0) {
@@ -34,23 +35,14 @@ const Hero = () => {
       });
     }, 4000);
     return () => {
-      window.removeEventListener("shopee_banners_updated", handleBannerUpdate);
+      window.removeEventListener("shopee_banners_updated", handleUpdate);
+      window.removeEventListener("shopee_categories_updated", handleUpdate);
       clearInterval(interval);
     };
   }, []);
 
-  const quickServices = [
-    { name: "Nạp Thẻ & Thẻ Cào", icon: "📱", color: "bg-blue-50 text-blue-600" },
-    { name: "Máy Giặt", icon: "🧺", color: "bg-indigo-50 text-indigo-600" },
-    { name: "Tủ Lạnh", icon: "🧊", color: "bg-cyan-50 text-cyan-600" },
-    { name: "Tivi 4K", icon: "📺", color: "bg-red-50 text-red-600" },
-    { name: "Điện Thoại", icon: "📲", color: "bg-orange-50 text-orange-600" },
-    { name: "Máy Lọc Nước", icon: "💧", color: "bg-[#fff5f1] text-[#ee4d2d]" },
-    { name: "Gia Dụng", icon: "🍳", color: "bg-amber-50 text-amber-600" },
-    { name: "Nồi Cơm Điện", icon: "🍚", color: "bg-emerald-50 text-emerald-600" },
-    { name: "Điều Hòa", icon: "❄️", color: "bg-sky-50 text-sky-600" },
-    { name: "Laptop", icon: "💻", color: "bg-purple-50 text-purple-600" },
-  ];
+  // Display top categories under banner matching Admin Categories
+  const displayedCategories = categories.slice(0, 10);
 
   return (
     <div className="w-full bg-[#f5f5f5] pt-3 pb-2 font-sans">
@@ -148,20 +140,25 @@ const Hero = () => {
           )}
         </div>
 
-        {/* Quick Category / Services Row */}
+        {/* Quick Dynamic Category Row under Banner */}
         <div className="bg-white rounded-2xl p-3.5 shadow-xs border border-gray-100">
           <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 text-center">
-            {quickServices.map((item, idx) => (
+            {displayedCategories.map((item, idx) => (
               <div
-                key={idx}
-                onClick={() => navigate(`/products?category=${encodeURIComponent(item.name)}`)}
-                className="flex flex-col items-center gap-1.5 p-1.5 rounded-xl cursor-pointer hover:bg-orange-50/60 transition-all group"
+                key={item.id || item.title || idx}
+                onClick={() => navigate(`/products?category=${encodeURIComponent(item.title)}`)}
+                className="flex flex-col items-center gap-1.5 p-1 rounded-xl cursor-pointer hover:bg-orange-50/60 transition-all group"
               >
-                <div className={`w-10 h-10 rounded-2xl ${item.color} flex items-center justify-center text-lg shadow-xs group-hover:scale-110 transition-transform`}>
-                  {item.icon}
-                </div>
-                <span className="text-[11px] font-semibold text-gray-700 line-clamp-1 group-hover:text-[#ee4d2d]">
-                  {item.name}
+                <img
+                  src={item.image_Url}
+                  alt={item.title}
+                  className="w-10 h-10 object-cover rounded-xl bg-gray-50 border border-gray-100 shadow-2xs group-hover:scale-110 transition-transform"
+                  onError={(e) => {
+                    e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                  }}
+                />
+                <span className="text-[11px] font-medium text-gray-700 line-clamp-1 group-hover:text-[#ee4d2d]">
+                  {item.title}
                 </span>
               </div>
             ))}
