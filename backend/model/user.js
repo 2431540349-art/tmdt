@@ -10,10 +10,17 @@ const userSchema = new mongoose.Schema({
   email: {
     type: String,
     required: [true, "Please enter your email!"],
-  },
+    },
+    googleId: {
+        type: String,
+        unique: true,
+        sparse: true,
+    },
   password: {
     type: String,
-    required: [true, "Please enter your password"],
+      required: function () {
+          return !this.googleId;
+      },
     minLength: [4, "Password should be greater than 4 characters"],
     select: false,
   },
@@ -60,11 +67,11 @@ const userSchema = new mongoose.Schema({
 
 //  Hash password
 userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) {
+    if (!this.isModified("password") || !this.password) {
+        return next();
+    }
+    this.password = await bcrypt.hash(this.password, 10);
     next();
-  }
-
-  this.password = await bcrypt.hash(this.password, 10);
 });
 
 // jwt token

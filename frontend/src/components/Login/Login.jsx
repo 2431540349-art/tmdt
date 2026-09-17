@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "../../Assests/phosphorIcons";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -18,6 +18,32 @@ const Login = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [loginMethod, setLoginMethod] = useState("account"); // 'account' | 'qr' | 'sms'
   const [phoneNumber, setPhoneNumber] = useState("");
+
+  const googleButtonRef = useRef(null);
+
+  useEffect(() => {
+  if (window.google) {
+    window.google.accounts.id.initialize({
+      client_id: process.env.REACT_APP_GOOGLE_CLIENT_ID,
+      callback: async (response) => {
+  try {
+    await axios.post(
+      `${server}/user/google-login`,
+      { credential: response.credential },
+      { withCredentials: true }
+    );
+
+    toast.success("Đăng nhập Google thành công!");
+    navigate("/");
+    window.location.reload(true);
+  } catch (error) {
+    toast.error(getErrorMessage(error));
+  }
+},
+    });
+
+  }
+}, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -209,13 +235,13 @@ const Login = () => {
                       <span>Facebook</span>
                     </button>
                     <button
-                      type="button"
-                      onClick={() => handleSocialLogin("Google")}
-                      className="flex items-center justify-center gap-2 border border-gray-300 hover:bg-gray-50 py-2.5 px-3 rounded-sm text-xs font-medium text-gray-700 transition"
-                    >
-                      <FcGoogle className="text-lg" />
-                      <span>Google</span>
-                    </button>
+                    type="button"
+                    onClick={() => window.google.accounts.id.prompt()}
+                    className="flex items-center justify-center gap-2 border border-gray-300 hover:bg-gray-50 py-2.5 px-3 rounded-sm text-xs font-medium text-gray-700 transition"
+                  >
+                    <FcGoogle className="text-lg" />
+                    <span>Google</span>
+                  </button>   
                   </div>
 
                   {/* Phone / SMS Login Option */}
