@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./App.css";
 import Store from "./redux/store";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -52,9 +52,8 @@ import {
   AdminDashboardCategories,
 } from "./routes/AdminRoutes";
 
-import { ToastContainer, toast } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { useEffect } from "react";
 import { loadSeller, loadUser } from "./redux/actions/user";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import ProtectedAdminRoute from "./routes/ProtectedAdminRoute";
@@ -71,8 +70,12 @@ const App = () => {
   const [stripeApikey, setStripeApiKey] = useState("");
 
   async function getStripeApikey() {
-    const { data } = await axios.get(`${server}/payment/stripeapikey`);
-    setStripeApiKey(data.stripeApikey);
+    try {
+      const { data } = await axios.get(`${server}/payment/stripeapikey`);
+      setStripeApiKey(data.stripeApikey);
+    } catch (error) {
+      console.log("Stripe Key Fetch Error:", error);
+    }
   }
 
   useEffect(() => {
@@ -85,21 +88,6 @@ const App = () => {
 
   return (
     <BrowserRouter>
-      {stripeApikey && (
-        <Elements stripe={loadStripe(stripeApikey)}>
-          <Routes>
-            <Route
-              path="/payment"
-              element={
-                <ProtectedRoute>
-                  <PaymentPage />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </Elements>
-      )}
-
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -122,6 +110,24 @@ const App = () => {
           element={
             <ProtectedRoute>
               <CheckoutPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Route Payment luôn hiển thị */}
+        <Route
+          path="/payment"
+          element={
+            <ProtectedRoute>
+              {stripeApikey ? (
+                <Elements stripe={loadStripe(stripeApikey)}>
+                  <PaymentPage />
+                </Elements>
+              ) : (
+                <Elements stripe={loadStripe("pk_test_sample_key_for_vnpay")}>
+                  <PaymentPage />
+                </Elements>
+              )}
             </ProtectedRoute>
           }
         />
@@ -378,4 +384,5 @@ const App = () => {
     </BrowserRouter>
   );
 };
+
 export default App;

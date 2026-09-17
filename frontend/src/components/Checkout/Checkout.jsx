@@ -38,7 +38,7 @@ const Checkout = () => {
   const [couponCode, setCouponCode] = useState("");
   const [couponCodeData, setCouponCodeData] = useState(null);
   const [discountPrice, setDiscountPrice] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState("COD"); // 'COD' | 'CARD' | 'PAYPAL'
+  const [paymentMethod, setPaymentMethod] = useState("COD"); // 'COD' | 'CARD' | 'PAYPAL' | 'VNPAY'
   const [useCoins, setUseCoins] = useState(false);
 
   useEffect(() => {
@@ -450,6 +450,42 @@ const Checkout = () => {
                 paymentMethod === "PAYPAL" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
               }`}>
                 {paymentMethod === "PAYPAL" && <span className="text-white text-[10px] font-bold">✓</span>}
+              </div>
+            </div>
+
+            {/* VNPay - Logo chuẩn VNPAY */}
+            <div
+              className={`p-3 border rounded-md cursor-pointer transition ${
+                paymentMethod === "VNPAY" ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"
+              }`}
+              onClick={() => setPaymentMethod("VNPAY")}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-6 flex items-center justify-center bg-white border border-gray-100 rounded px-1 shrink-0">
+                    <img
+                      src="https://sandbox.vnpayment.vn/paymentv2/Images/brands/logo.svg"
+                      alt="VNPAY"
+                      className="h-4 object-contain"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-gray-800">
+                        Ví VNPAY / Cổng VNPAY
+                      </span>
+                      <span className="bg-[#005baa]/10 text-[#005baa] text-[10px] font-bold px-1.5 py-0.2 rounded">
+                        QR / ATM / Visa
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                  paymentMethod === "VNPAY" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
+                }`}>
+                  {paymentMethod === "VNPAY" && <span className="text-white text-[10px] font-bold">✓</span>}
+                </div>
               </div>
             </div>
           </div>

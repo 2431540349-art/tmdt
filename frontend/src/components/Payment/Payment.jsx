@@ -31,7 +31,7 @@ const Payment = () => {
         setOrderData(orderData);
     }, []);
 
-    // Pay-pal
+    // PayPal handlers
     const createOrder = (data, actions) => {
         return actions.order
             .create({
@@ -94,6 +94,7 @@ const Payment = () => {
             });
     };
 
+    // Stripe Handler
     const paymentData = {
         amount: Math.round(orderData?.totalPrice * 100),
     };
@@ -149,6 +150,38 @@ const Payment = () => {
         }
     };
 
+    // VNPay Handler
+    const vnpayPaymentHandler = async (e) => {
+        e.preventDefault();
+        try {
+            const config = {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                withCredentials: true,
+            };
+
+            const bodyData = {
+                amount: orderData?.totalPrice,
+                orderInfo: `Thanh toan don hang Shopee`,
+            };
+
+            const { data } = await axios.post(
+                `${server}/payment/create_payment_url`,
+                bodyData,
+                config
+            );
+
+            if (data.success && data.paymentUrl) {
+                window.location.href = data.paymentUrl;
+            } else {
+                toast.error("Không thể khởi tạo thanh toán VNPay!");
+            }
+        } catch (error) {
+            toast.error(error?.response?.data?.message || "Lỗi kết nối VNPay!");
+        }
+    };
+
     // Cash on Delivery Handler (COD)
     const cashOnDeliveryHandler = async (e) => {
         e.preventDefault();
@@ -190,6 +223,7 @@ const Payment = () => {
                         onApprove={onApprove}
                         createOrder={createOrder}
                         paymentHandler={paymentHandler}
+                        vnpayPaymentHandler={vnpayPaymentHandler}
                         cashOnDeliveryHandler={cashOnDeliveryHandler}
                     />
                 </div>
@@ -208,17 +242,18 @@ const PaymentInfo = ({
     onApprove,
     createOrder,
     paymentHandler,
+    vnpayPaymentHandler,
     cashOnDeliveryHandler,
 }) => {
     const [select, setSelect] = useState(1);
 
     return (
-        <div className="w-full bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6 space-y-6">
+        <div className="w-full bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6 space-y-4">
             <h5 className="text-[17px] font-bold text-gray-800 border-b border-gray-100 pb-3">
                 Phương thức thanh toán
             </h5>
 
-            {/* Option 1: Credit Card */}
+            {/* Option 1: Credit Card (Stripe) */}
             <div className={`border rounded-lg transition-all ${select === 1 ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"}`}>
                 <div
                     className="p-4 flex items-center justify-between cursor-pointer"
@@ -248,7 +283,8 @@ const PaymentInfo = ({
                                     <input
                                         required
                                         value={user && user.name}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-800 outline-none focus:border-[#ee4d2d] transition"
+                                        readOnly
+                                        className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-800 outline-none focus:border-[#ee4d2d] transition bg-gray-50"
                                     />
                                 </div>
                                 <div>
@@ -312,7 +348,7 @@ const PaymentInfo = ({
 
                             <button
                                 type="submit"
-                                className="w-full py-3 bg-[#ee4d2d] hover:bg-[#d73211] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md shadow-[#ee4d2d]/20 transition duration-200 mt-2 flex items-center justify-center gap-2"
+                                className="w-full py-3 bg-[#ee4d2d] hover:bg-[#d73211] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md transition duration-200 mt-2 flex items-center justify-center gap-2"
                             >
                                 <FiCheckCircle size={18} />
                                 Xác nhận thanh toán qua thẻ
@@ -387,7 +423,7 @@ const PaymentInfo = ({
                 )}
             </div>
 
-            {/* Option 3: Cash on Delivery (COD) */}
+            {/* Option 3: VNPay */}
             <div className={`border rounded-lg transition-all ${select === 3 ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"}`}>
                 <div
                     className="p-4 flex items-center justify-between cursor-pointer"
@@ -398,9 +434,11 @@ const PaymentInfo = ({
                             {select === 3 && <div className="w-2.5 h-2.5 bg-[#ee4d2d] rounded-full" />}
                         </div>
                         <div className="flex items-center gap-2">
-                            <FiTruck className="text-[#ee4d2d]" size={20} />
+                            <span className="bg-[#005baa] text-white font-extrabold text-[11px] px-2 py-0.5 rounded italic tracking-wider">
+                                VNPAY
+                            </span>
                             <span className="text-sm font-semibold text-gray-800">
-                                Thanh toán khi nhận hàng (COD)
+                                Cổng thanh toán VNPay (ATM / QR Code)
                             </span>
                         </div>
                     </div>
@@ -409,12 +447,49 @@ const PaymentInfo = ({
                 {select === 3 && (
                     <div className="p-4 pt-0 border-t border-gray-100 mt-2">
                         <p className="text-xs text-gray-600 my-3">
+                            Thanh toán an toàn qua VNPAY-QR, Thẻ ATM nội địa hoặc Thẻ quốc tế Visa/Master.
+                        </p>
+                        <form onSubmit={vnpayPaymentHandler}>
+                            <button
+                                type="submit"
+                                className="w-full py-3 bg-[#005baa] hover:bg-[#004785] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md transition duration-200 flex items-center justify-center gap-2"
+                            >
+                                <FiCheckCircle size={18} />
+                                Thanh toán ngay qua VNPay
+                            </button>
+                        </form>
+                    </div>
+                )}
+            </div>
+
+            {/* Option 4: Cash on Delivery (COD) */}
+            <div className={`border rounded-lg transition-all ${select === 4 ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"}`}>
+                <div
+                    className="p-4 flex items-center justify-between cursor-pointer"
+                    onClick={() => setSelect(4)}
+                >
+                    <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${select === 4 ? "border-[#ee4d2d]" : "border-gray-300"}`}>
+                            {select === 4 && <div className="w-2.5 h-2.5 bg-[#ee4d2d] rounded-full" />}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <FiTruck className="text-[#ee4d2d]" size={20} />
+                            <span className="text-sm font-semibold text-gray-800">
+                                Thanh toán khi nhận hàng (COD)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {select === 4 && (
+                    <div className="p-4 pt-0 border-t border-gray-100 mt-2">
+                        <p className="text-xs text-gray-600 my-3">
                             Bạn sẽ thanh toán tiền mặt cho shipper trực tiếp khi nhận được hàng.
                         </p>
                         <form onSubmit={cashOnDeliveryHandler}>
                             <button
                                 type="submit"
-                                className="w-full py-3 bg-[#ee4d2d] hover:bg-[#d73211] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md shadow-[#ee4d2d]/20 transition duration-200 flex items-center justify-center gap-2"
+                                className="w-full py-3 bg-[#ee4d2d] hover:bg-[#d73211] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md transition duration-200 flex items-center justify-center gap-2"
                             >
                                 <FiCheckCircle size={18} />
                                 Xác nhận đặt hàng (COD)
