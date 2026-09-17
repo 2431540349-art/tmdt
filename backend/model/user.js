@@ -65,6 +65,16 @@ const userSchema = new mongoose.Schema({
   },
   resetPasswordToken: String,
   resetPasswordTime: Date,
+
+  otp: {
+    type: String,
+    select: false,
+  },
+
+  otpExpires: {
+    type: Date,
+    select: false,
+  },
 });
 
 //  Hash password
