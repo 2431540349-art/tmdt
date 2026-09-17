@@ -83,6 +83,11 @@ const productSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  status: {
+    type: String,
+    enum: ["Active", "Hidden", "Disabled"],
+    default: "Active",
+  },
   createdAt: {
     type: Date,
     default: Date.now(),

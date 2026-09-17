@@ -8,7 +8,8 @@ import { getAllProductsShop, deleteProduct, updateProduct } from "../../redux/ac
 import Loader from "../Layout/Loader";
 import { getAllCategories } from "../../utils/categoryHelper";
 import { toast } from "react-toastify";
-import { backend_url } from "../../server";
+import axios from "axios";
+import { backend_url, server } from "../../server";
 
 const AllProducts = () => {
   const { products, isLoading } = useSelector((state) => state.products);
@@ -128,8 +129,22 @@ const AllProducts = () => {
     }
   };
 
+  const handleToggleStatus = async (id, status) => {
+    try {
+      const res = await axios.put(
+        `${server}/product/update-product-status/${id}`,
+        { status },
+        { withCredentials: true }
+      );
+      toast.success(res.data.message);
+      dispatch(getAllProductsShop(seller._id));
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Cập nhật thất bại!");
+    }
+  };
+
   const columns = [
-    { field: "id", headerName: "Mã sản phẩm", minWidth: 150, flex: 0.7 },
+    { field: "id", headerName: "Mã sản phẩm", minWidth: 130, flex: 0.7 },
     {
       field: "name",
       headerName: "Tên sản phẩm",
@@ -149,25 +164,34 @@ const AllProducts = () => {
       minWidth: 80,
       flex: 0.5,
     },
-
     {
-      field: "sold",
-      headerName: "Đã bán",
-      type: "number",
-      minWidth: 100,
-      flex: 0.6,
+      field: "status",
+      headerName: "Trạng thái",
+      minWidth: 120,
+      flex: 0.8,
+      renderCell: (params) => {
+        const status = params.row.status || "Active";
+        const stock = params.row.Stock;
+        if (status === "Disabled") {
+          return <span className="bg-red-100 text-red-700 text-xs px-2 py-1 rounded font-bold">VÔ HIỆU HÓA</span>;
+        }
+        if (status === "Hidden" || stock === 0) {
+          return <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded font-bold">ĐÃ ẨN (HẾT HÀNG)</span>;
+        }
+        return <span className="bg-emerald-100 text-emerald-700 text-xs px-2 py-1 rounded font-bold">HOẠT ĐỘNG</span>;
+      },
     },
     {
       field: "Preview",
-      flex: 0.6,
-      minWidth: 80,
+      flex: 0.5,
+      minWidth: 70,
       headerName: "Xem",
       sortable: false,
       renderCell: (params) => {
         return (
           <Link to={`/product/${params.id}`}>
             <Button>
-              <AiOutlineEye size={20} className="text-gray-700 hover:text-shopee-orange" />
+              <AiOutlineEye size={18} className="text-gray-700 hover:text-[#ee4d2d]" />
             </Button>
           </Link>
         );
@@ -175,29 +199,69 @@ const AllProducts = () => {
     },
     {
       field: "Edit",
-      flex: 0.6,
-      minWidth: 80,
+      flex: 0.5,
+      minWidth: 70,
       headerName: "Sửa",
       sortable: false,
       renderCell: (params) => {
         return (
           <Button onClick={() => handleEdit(params.row.rawItem)}>
-            <AiOutlineEdit size={20} className="text-blue-600 hover:text-blue-800" />
+            <AiOutlineEdit size={18} className="text-blue-600 hover:text-blue-800" />
           </Button>
         );
       },
     },
     {
-      field: "Delete",
-      flex: 0.6,
-      minWidth: 80,
-      headerName: "Xóa",
+      field: "Actions",
+      flex: 1.2,
+      minWidth: 160,
+      headerName: "Thao tác",
       sortable: false,
       renderCell: (params) => {
+        const item = params.row.rawItem;
+        const currentStatus = item.status || "Active";
+        const isOutOfStock = item.stock === 0;
+
         return (
-          <Button onClick={() => handleDelete(params.id)}>
-            <AiOutlineDelete size={20} className="text-red-600 hover:text-red-800" />
-          </Button>
+          <div className="flex items-center gap-1.5 py-1">
+            {/* Ẩn / Hiện button (for stock = 0 or manually hiding) */}
+            {currentStatus !== "Hidden" ? (
+              <button
+                onClick={() => handleToggleStatus(item._id, "Hidden")}
+                title={isOutOfStock ? "Sản phẩm hết hàng - Bấm để Ẩn" : "Ẩn sản phẩm khỏi cửa hàng"}
+                className="px-2 py-1 bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 text-[11px] font-semibold rounded"
+              >
+                Ẩn
+              </button>
+            ) : (
+              <button
+                onClick={() => handleToggleStatus(item._id, "Active")}
+                title="Hiện lại sản phẩm"
+                className="px-2 py-1 bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-100 text-[11px] font-semibold rounded"
+              >
+                Hiện
+              </button>
+            )}
+
+            {/* Vô hiệu hóa / Bật lại (for no longer selling item) */}
+            {currentStatus !== "Disabled" ? (
+              <button
+                onClick={() => handleToggleStatus(item._id, "Disabled")}
+                title="Vô hiệu hóa sản phẩm (Ngưng bán)"
+                className="px-2 py-1 bg-red-50 border border-red-300 text-red-700 hover:bg-red-100 text-[11px] font-semibold rounded"
+              >
+                Vô hiệu hóa
+              </button>
+            ) : (
+              <button
+                onClick={() => handleToggleStatus(item._id, "Active")}
+                title="Kích hoạt bán lại"
+                className="px-2 py-1 bg-blue-50 border border-blue-300 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold rounded"
+              >
+                Mở lại
+              </button>
+            )}
+          </div>
         );
       },
     },
@@ -213,6 +277,7 @@ const AllProducts = () => {
         price: (item.discountPrice ? Number(item.discountPrice).toLocaleString("vi-VN") : 0) + " ₫",
         Stock: item.stock,
         sold: item.sold_out,
+        status: item.status || "Active",
         rawItem: item,
       });
     });

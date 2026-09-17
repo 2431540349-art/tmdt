@@ -122,7 +122,46 @@ router.put(
   })
 );
 
-// delete product of a shop
+// update product status (Active, Hidden, Disabled) - replaces delete
+router.put(
+  "/update-product-status/:id",
+  catchAsyncErrors(async (req, res, next) => {
+    try {
+      const productId = req.params.id;
+      const { status } = req.body;
+
+      if (!["Active", "Hidden", "Disabled"].includes(status)) {
+        return next(new ErrorHandler("Trạng thái không hợp lệ!", 400));
+      }
+
+      const product = await Product.findByIdAndUpdate(
+        productId,
+        { status },
+        { new: true }
+      );
+
+      if (!product) {
+        return next(new ErrorHandler("Không tìm thấy sản phẩm!", 404));
+      }
+
+      res.status(200).json({
+        success: true,
+        message: `Đã cập nhật trạng thái sản phẩm thành: ${
+          status === "Hidden"
+            ? "Ẩn"
+            : status === "Disabled"
+            ? "Vô hiệu hóa"
+            : "Hoạt động"
+        }`,
+        product,
+      });
+    } catch (error) {
+      return next(new ErrorHandler(error, 400));
+    }
+  })
+);
+
+// delete product of a shop (soft delete / status disable fallback)
 router.delete(
   "/delete-shop-product/:id",
   isSeller,
@@ -130,20 +169,12 @@ router.delete(
     try {
       const productId = req.params.id;
 
-      const productData = await Product.findById(productId);
-
-      productData.images.forEach((imageUrl) => {
-        const filename = imageUrl;
-        const filePath = `uploads/${filename}`;
-
-        fs.unlink(filePath, (err) => {
-          if (err) {
-            console.log(err);
-          }
-        });
-      });
-
-      const product = await Product.findByIdAndDelete(productId);
+      // Soft delete by setting status to Disabled
+      const product = await Product.findByIdAndUpdate(
+        productId,
+        { status: "Disabled" },
+        { new: true }
+      );
 
       if (!product) {
         return next(new ErrorHandler("Product not found with this id!", 500));
@@ -151,7 +182,7 @@ router.delete(
 
       res.status(201).json({
         success: true,
-        message: "Product Deleted successfully!",
+        message: "Sản phẩm đã được vô hiệu hóa!",
       });
     } catch (error) {
       return next(new ErrorHandler(error, 400));

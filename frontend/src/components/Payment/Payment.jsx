@@ -182,6 +182,38 @@ const Payment = () => {
         }
     };
 
+    // MoMo Handler
+    const momoPaymentHandler = async (e) => {
+        e.preventDefault();
+        try {
+            const config = {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                withCredentials: true,
+            };
+
+            const bodyData = {
+                amount: orderData?.totalPrice,
+                orderInfo: `Thanh toán đơn hàng Shopee qua MoMo`,
+            };
+
+            const { data } = await axios.post(
+                `${server}/payment/create_momo_payment`,
+                bodyData,
+                config
+            );
+
+            if (data.success && data.payUrl) {
+                window.location.href = data.payUrl;
+            } else {
+                toast.error(data.message || "Không thể khởi tạo thanh toán MoMo!");
+            }
+        } catch (error) {
+            toast.error(error?.response?.data?.message || "Lỗi kết nối MoMo!");
+        }
+    };
+
     // Cash on Delivery Handler (COD)
     const cashOnDeliveryHandler = async (e) => {
         e.preventDefault();
@@ -224,7 +256,9 @@ const Payment = () => {
                         createOrder={createOrder}
                         paymentHandler={paymentHandler}
                         vnpayPaymentHandler={vnpayPaymentHandler}
+                        momoPaymentHandler={momoPaymentHandler}
                         cashOnDeliveryHandler={cashOnDeliveryHandler}
+                        orderData={orderData}
                     />
                 </div>
                 <div className="w-full 800px:w-[35%] 800px:mt-0 mt-6">
@@ -243,9 +277,21 @@ const PaymentInfo = ({
     createOrder,
     paymentHandler,
     vnpayPaymentHandler,
+    momoPaymentHandler,
     cashOnDeliveryHandler,
+    orderData,
 }) => {
     const [select, setSelect] = useState(1);
+
+    useEffect(() => {
+        if (orderData?.paymentMethod) {
+            if (orderData.paymentMethod === "CARD") setSelect(1);
+            else if (orderData.paymentMethod === "PAYPAL") setSelect(2);
+            else if (orderData.paymentMethod === "VNPAY") setSelect(3);
+            else if (orderData.paymentMethod === "COD") setSelect(4);
+            else if (orderData.paymentMethod === "MOMO") setSelect(5);
+        }
+    }, [orderData]);
 
     return (
         <div className="w-full bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6 space-y-4">
@@ -493,6 +539,45 @@ const PaymentInfo = ({
                             >
                                 <FiCheckCircle size={18} />
                                 Xác nhận đặt hàng (COD)
+                            </button>
+                        </form>
+                    </div>
+                )}
+            </div>
+
+            {/* Option 5: MoMo Wallet */}
+            <div className={`border rounded-lg transition-all ${select === 5 ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"}`}>
+                <div
+                    className="p-4 flex items-center justify-between cursor-pointer"
+                    onClick={() => setSelect(5)}
+                >
+                    <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${select === 5 ? "border-[#ee4d2d]" : "border-gray-300"}`}>
+                            {select === 5 && <div className="w-2.5 h-2.5 bg-[#ee4d2d] rounded-full" />}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="bg-[#a50064] text-white font-black text-[11px] px-2 py-0.5 rounded tracking-wider uppercase">
+                                MoMo
+                            </span>
+                            <span className="text-sm font-semibold text-gray-800">
+                                Ví điện tử MoMo (MoMo Wallet)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {select === 5 && (
+                    <div className="p-4 pt-0 border-t border-gray-100 mt-2">
+                        <p className="text-xs text-gray-600 my-3">
+                            Thanh toán siêu tốc quét mã QR MoMo hoặc qua Ứng dụng MoMo trên điện thoại.
+                        </p>
+                        <form onSubmit={momoPaymentHandler}>
+                            <button
+                                type="submit"
+                                className="w-full py-3 bg-[#a50064] hover:bg-[#850050] text-white font-bold text-sm uppercase tracking-wider rounded shadow-md transition duration-200 flex items-center justify-center gap-2"
+                            >
+                                <FiCheckCircle size={18} />
+                                Thanh toán ngay qua Ví MoMo
                             </button>
                         </form>
                     </div>

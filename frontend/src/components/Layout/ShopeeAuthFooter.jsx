@@ -1,5 +1,4 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { FaFacebook, FaInstagram, FaLinkedin } from "react-icons/fa";
 
 const ShopeeAuthFooter = () => {
@@ -12,15 +11,15 @@ const ShopeeAuthFooter = () => {
             CHĂM SÓC KHÁCH HÀNG
           </h4>
           <ul className="space-y-2">
-            <li><a href="#" className="hover:text-[#ee4d2d]">Trung Tâm Trợ Giúp</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Shopee Blog</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Shopee Mall</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Hướng Dẫn Mua Hàng</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Hướng Dẫn Bán Hàng</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Thanh Toán</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Shopee Xu</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Vận Chuyển</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Trả Hàng & Hoàn Tiền</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Trung Tâm Trợ Giúp</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Shopee Blog</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Shopee Mall</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Hướng Dẫn Mua Hàng</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Hướng Dẫn Bán Hàng</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Thanh Toán</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Shopee Xu</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Vận Chuyển</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Trả Hàng & Hoàn Tiền</a></li>
           </ul>
         </div>
 
@@ -30,14 +29,14 @@ const ShopeeAuthFooter = () => {
             VỀ SHOPEE
           </h4>
           <ul className="space-y-2">
-            <li><a href="#" className="hover:text-[#ee4d2d]">Giới Thiệu Về Shopee Việt Nam</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Tuyển Dụng</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Điều Khoản Shopee</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Chính Sách Bảo Mật</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Chính Hãng</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Kênh Người Bán</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Flash Deals</a></li>
-            <li><a href="#" className="hover:text-[#ee4d2d]">Shopee Tiếp Thị Liên Kết</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Giới Thiệu Về Shopee Việt Nam</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Tuyển Dụng</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Điều Khoản Shopee</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Chính Sách Bảo Mật</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Chính Hãng</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Kênh Người Bán</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Flash Deals</a></li>
+            <li><a href="/" className="hover:text-[#ee4d2d]">Shopee Tiếp Thị Liên Kết</a></li>
           </ul>
         </div>
 
@@ -72,19 +71,19 @@ const ShopeeAuthFooter = () => {
           </h4>
           <ul className="space-y-2.5">
             <li>
-              <a href="#" className="flex items-center gap-2 hover:text-[#ee4d2d]">
+              <a href="/" className="flex items-center gap-2 hover:text-[#ee4d2d]">
                 <FaFacebook className="text-sm text-blue-600" />
                 <span>Facebook</span>
               </a>
             </li>
             <li>
-              <a href="#" className="flex items-center gap-2 hover:text-[#ee4d2d]">
+              <a href="/" className="flex items-center gap-2 hover:text-[#ee4d2d]">
                 <FaInstagram className="text-sm text-pink-600" />
                 <span>Instagram</span>
               </a>
             </li>
             <li>
-              <a href="#" className="flex items-center gap-2 hover:text-[#ee4d2d]">
+              <a href="/" className="flex items-center gap-2 hover:text-[#ee4d2d]">
                 <FaLinkedin className="text-sm text-blue-700" />
                 <span>LinkedIn</span>
               </a>

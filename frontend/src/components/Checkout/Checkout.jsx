@@ -34,11 +34,11 @@ const Checkout = () => {
   const [country, setCountry] = useState("VN");
   const [openAddressModal, setOpenAddressModal] = useState(false);
 
-  // Voucher / Payment States
   const [couponCode, setCouponCode] = useState("");
   const [couponCodeData, setCouponCodeData] = useState(null);
   const [discountPrice, setDiscountPrice] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState("COD"); // 'COD' | 'CARD' | 'PAYPAL' | 'VNPAY'
+  const [paymentMethod, setPaymentMethod] = useState("COD"); // 'COD' | 'CARD' | 'PAYPAL' | 'VNPAY' | 'MOMO'
+  const [showAllPaymentMethods, setShowAllPaymentMethods] = useState(false);
   const [useCoins, setUseCoins] = useState(false);
 
   useEffect(() => {
@@ -172,6 +172,7 @@ const Checkout = () => {
       shipping: effectiveShipping,
       discountPrice: (discountPrice || 0) + coinDiscount,
       shippingAddress,
+      paymentMethod,
       user: {
         ...user,
         name: rName,
@@ -394,8 +395,19 @@ const Checkout = () => {
         {/* 5. Payment Methods Section (Phương thức thanh toán) */}
         <div className="bg-white rounded-lg p-4 shadow-xs border border-gray-100 space-y-3">
           <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-            <h3 className="text-sm font-bold text-gray-800">Phương thức thanh toán</h3>
-            <span className="text-xs text-gray-500 cursor-pointer hover:text-[#ee4d2d]">Xem tất cả &gt;</span>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-gray-800">Phương thức thanh toán</h3>
+              <span className="bg-orange-50 text-[#ee4d2d] text-[10px] font-bold px-2 py-0.5 rounded border border-[#ee4d2d]/30">
+                5 phương thức có sẵn
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAllPaymentMethods(!showAllPaymentMethods)}
+              className="text-xs text-[#ee4d2d] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              {showAllPaymentMethods ? "Thu gọn ▲" : "Xem tất cả (5) >"}
+            </button>
           </div>
 
           <div className="space-y-2">
@@ -408,7 +420,10 @@ const Checkout = () => {
             >
               <div className="flex items-center gap-2.5">
                 <FiTruck className="text-[#ee4d2d]" size={18} />
-                <span className="text-xs font-semibold text-gray-800">Thanh toán khi nhận hàng (COD)</span>
+                <div>
+                  <span className="text-xs font-semibold text-gray-800">Thanh toán khi nhận hàng (COD)</span>
+                  <p className="text-[11px] text-gray-500">Thanh toán tiền mặt cho nhân viên giao hàng</p>
+                </div>
               </div>
               <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                 paymentMethod === "COD" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
@@ -417,43 +432,38 @@ const Checkout = () => {
               </div>
             </div>
 
-            {/* Credit Card */}
+            {/* MoMo Wallet */}
             <div
-              className={`p-3 border rounded-md cursor-pointer flex items-center justify-between transition ${
-                paymentMethod === "CARD" ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"
+              className={`p-3 border rounded-md cursor-pointer transition ${
+                paymentMethod === "MOMO" ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"
               }`}
-              onClick={() => setPaymentMethod("CARD")}
+              onClick={() => setPaymentMethod("MOMO")}
             >
-              <div className="flex items-center gap-2.5">
-                <FiCreditCard className="text-blue-600" size={18} />
-                <span className="text-xs font-semibold text-gray-800">Thẻ Tín dụng / Thẻ Ghi nợ (Stripe)</span>
-              </div>
-              <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                paymentMethod === "CARD" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
-              }`}>
-                {paymentMethod === "CARD" && <span className="text-white text-[10px] font-bold">✓</span>}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="bg-[#a50064] text-white font-black text-[10px] px-2 py-1 rounded tracking-wider uppercase shrink-0">
+                    MoMo
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-gray-800">Ví điện tử MoMo</span>
+                      <span className="bg-[#a50064]/10 text-[#a50064] text-[10px] font-bold px-1.5 py-0.2 rounded">
+                        QR / App MoMo
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-500">Quét mã QR MoMo hoặc thanh toán qua ứng dụng</p>
+                  </div>
+                </div>
+
+                <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                  paymentMethod === "MOMO" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
+                }`}>
+                  {paymentMethod === "MOMO" && <span className="text-white text-[10px] font-bold">✓</span>}
+                </div>
               </div>
             </div>
 
-            {/* PayPal */}
-            <div
-              className={`p-3 border rounded-md cursor-pointer flex items-center justify-between transition ${
-                paymentMethod === "PAYPAL" ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"
-              }`}
-              onClick={() => setPaymentMethod("PAYPAL")}
-            >
-              <div className="flex items-center gap-2.5">
-                <FaPaypal className="text-[#003087]" size={18} />
-                <span className="text-xs font-semibold text-gray-800">Ví điện tử PayPal</span>
-              </div>
-              <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                paymentMethod === "PAYPAL" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
-              }`}>
-                {paymentMethod === "PAYPAL" && <span className="text-white text-[10px] font-bold">✓</span>}
-              </div>
-            </div>
-
-            {/* VNPay - Logo chuẩn VNPAY */}
+            {/* VNPay */}
             <div
               className={`p-3 border rounded-md cursor-pointer transition ${
                 paymentMethod === "VNPAY" ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"
@@ -471,13 +481,12 @@ const Checkout = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-gray-800">
-                        Ví VNPAY / Cổng VNPAY
-                      </span>
+                      <span className="text-xs font-semibold text-gray-800">Ví VNPAY / Cổng VNPAY</span>
                       <span className="bg-[#005baa]/10 text-[#005baa] text-[10px] font-bold px-1.5 py-0.2 rounded">
                         QR / ATM / Visa
                       </span>
                     </div>
+                    <p className="text-[11px] text-gray-500">Thanh toán qua ứng dụng ngân hàng hoặc thẻ ATM</p>
                   </div>
                 </div>
 
@@ -488,7 +497,65 @@ const Checkout = () => {
                 </div>
               </div>
             </div>
+
+            {/* Extended Methods (PayPal & Stripe) rendered when expanded or selected */}
+            {(showAllPaymentMethods || paymentMethod === "PAYPAL" || paymentMethod === "CARD") && (
+              <>
+                {/* PayPal */}
+                <div
+                  className={`p-3 border rounded-md cursor-pointer flex items-center justify-between transition ${
+                    paymentMethod === "PAYPAL" ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"
+                  }`}
+                  onClick={() => setPaymentMethod("PAYPAL")}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FaPaypal className="text-[#003087]" size={18} />
+                    <div>
+                      <span className="text-xs font-semibold text-gray-800">Ví điện tử PayPal</span>
+                      <p className="text-[11px] text-gray-500">Thanh toán quốc tế qua tài khoản PayPal</p>
+                    </div>
+                  </div>
+                  <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                    paymentMethod === "PAYPAL" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
+                  }`}>
+                    {paymentMethod === "PAYPAL" && <span className="text-white text-[10px] font-bold">✓</span>}
+                  </div>
+                </div>
+
+                {/* Stripe Credit Card */}
+                <div
+                  className={`p-3 border rounded-md cursor-pointer flex items-center justify-between transition ${
+                    paymentMethod === "CARD" ? "border-[#ee4d2d] bg-[#fffcfb]" : "border-gray-200"
+                  }`}
+                  onClick={() => setPaymentMethod("CARD")}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FiCreditCard className="text-blue-600" size={18} />
+                    <div>
+                      <span className="text-xs font-semibold text-gray-800">Thẻ Tín dụng / Thẻ Ghi nợ (Stripe)</span>
+                      <p className="text-[11px] text-gray-500">Visa, Mastercard, JCB qua cổng Stripe</p>
+                    </div>
+                  </div>
+                  <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                    paymentMethod === "CARD" ? "border-[#ee4d2d] bg-[#ee4d2d]" : "border-gray-300"
+                  }`}>
+                    {paymentMethod === "CARD" && <span className="text-white text-[10px] font-bold">✓</span>}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
+
+          {!showAllPaymentMethods && paymentMethod !== "PAYPAL" && paymentMethod !== "CARD" && (
+            <button
+              type="button"
+              onClick={() => setShowAllPaymentMethods(true)}
+              className="w-full py-2 bg-gray-50 hover:bg-gray-100 border border-dashed border-gray-300 text-gray-600 text-xs font-semibold rounded text-center transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <span>Xem thêm 2 phương thức khác (PayPal, Thẻ Quốc Tế Stripe)</span>
+              <span>↓</span>
+            </button>
+          )}
         </div>
 
         {/* 6. Invoice Summary / Payment Details Card (Chi tiết thanh toán) */}

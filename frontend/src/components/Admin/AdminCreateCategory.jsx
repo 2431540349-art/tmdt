@@ -2,17 +2,19 @@ import React, { useEffect, useState } from "react";
 import {
   getAllCategories,
   addNewCategory,
-  deleteCustomCategory,
+  updateCategoryStatus,
   updateCategoryDetails,
 } from "../../utils/categoryHelper";
 import {
   AiOutlinePlusCircle,
-  AiOutlineDelete,
   AiOutlineSearch,
   AiOutlineCamera,
   AiOutlineLink,
   AiOutlineEdit,
   AiOutlineFolderAdd,
+  AiOutlineEyeInvisible,
+  AiOutlineBlock,
+  AiOutlineCheckCircle,
 } from "../../Assests/phosphorIcons";
 import { toast } from "react-toastify";
 
@@ -114,11 +116,15 @@ const AdminCreateCategory = () => {
     }
   };
 
-  const handleDelete = (id, catTitle) => {
-    if (window.confirm(`Admin: Bạn có chắc chắn muốn xóa danh mục "${catTitle}" trên hệ thống?`)) {
-      deleteCustomCategory(id);
-      toast.success("Đã xóa danh mục khỏi hệ thống!");
-    }
+  const handleToggleCategoryStatus = (item, targetStatus) => {
+    const key = item.id || item.title;
+    updateCategoryStatus(key, targetStatus);
+    const labelMap = {
+      Hidden: "Ẩn danh mục",
+      Disabled: "Vô hiệu hóa danh mục",
+      Active: "Kích hoạt lại danh mục",
+    };
+    toast.success(`Đã ${labelMap[targetStatus]} thành công!`);
   };
 
   const filteredCategories = categories.filter((c) =>
@@ -138,7 +144,7 @@ const AdminCreateCategory = () => {
           </div>
           <h3 className="text-xl font-bold text-gray-800">Quản Lý Danh Mục Sản Phẩm Mặc Định & Sàn</h3>
           <p className="text-xs text-gray-500 mt-1 font-normal">
-            Thêm mới, cập nhật tên/ảnh đại diện và xóa các danh mục hiển thị toàn hệ thống Shopee
+            Thêm mới, chỉnh sửa, Ẩn hoặc Vô hiệu hóa các danh mục hệ thống Shopee
           </p>
         </div>
         <button
@@ -179,24 +185,73 @@ const AdminCreateCategory = () => {
         {filteredCategories.map((item) => (
           <div
             key={item.id || item.title}
-            className="bg-white rounded-xl shadow-2xs border border-gray-200 p-2.5 flex flex-col items-center justify-between text-center hover:shadow-md hover:border-[#ee4d2d]/30 transition-all relative group h-[148px]"
+            className={`bg-white rounded-xl shadow-2xs border p-2.5 flex flex-col items-center justify-between text-center transition-all relative group min-h-[155px] ${
+              (item.status || "Active") === "Disabled"
+                ? "border-red-200 bg-red-50/20 opacity-70"
+                : (item.status || "Active") === "Hidden"
+                ? "border-amber-200 bg-amber-50/20 opacity-80"
+                : "border-gray-200 hover:shadow-md hover:border-[#ee4d2d]/30"
+            }`}
           >
-            {/* Admin Action Buttons (Full edit/delete power) */}
-            <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+            {/* Status Badge */}
+            <div className="absolute top-1 left-1.5 z-10">
+              {(item.status || "Active") === "Hidden" && (
+                <span className="bg-amber-100 text-amber-700 text-[9px] px-1.5 py-0.5 rounded font-bold border border-amber-300">
+                  ĐÃ ẨN
+                </span>
+              )}
+              {(item.status || "Active") === "Disabled" && (
+                <span className="bg-red-100 text-red-700 text-[9px] px-1.5 py-0.5 rounded font-bold border border-red-300">
+                  VÔ HIỆU HÓA
+                </span>
+              )}
+            </div>
+
+            {/* Admin Action Buttons (Edit, Hide, Disable) */}
+            <div className="absolute top-1 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
               <button
                 onClick={() => handleOpenEdit(item)}
                 title="Chỉnh sửa danh mục"
-                className="bg-white/90 text-gray-700 hover:text-[#ee4d2d] p-1 rounded-full shadow-xs hover:bg-orange-50 cursor-pointer border border-gray-200"
+                className="bg-white text-gray-700 hover:text-[#ee4d2d] p-1 rounded-full shadow-xs hover:bg-orange-50 cursor-pointer border border-gray-200"
               >
                 <AiOutlineEdit size={12} />
               </button>
-              <button
-                onClick={() => handleDelete(item.id || item.title, item.title)}
-                title="Xóa danh mục này"
-                className="bg-white/90 text-gray-400 hover:text-red-600 p-1 rounded-full shadow-xs hover:bg-red-50 cursor-pointer border border-gray-200"
-              >
-                <AiOutlineDelete size={12} />
-              </button>
+
+              {(item.status || "Active") !== "Hidden" ? (
+                <button
+                  onClick={() => handleToggleCategoryStatus(item, "Hidden")}
+                  title="Ẩn danh mục"
+                  className="bg-white text-amber-600 hover:text-amber-800 p-1 rounded-full shadow-xs hover:bg-amber-50 cursor-pointer border border-amber-200"
+                >
+                  <AiOutlineEyeInvisible size={12} />
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleToggleCategoryStatus(item, "Active")}
+                  title="Hiện lại danh mục"
+                  className="bg-white text-emerald-600 hover:text-emerald-800 p-1 rounded-full shadow-xs hover:bg-emerald-50 cursor-pointer border border-emerald-200"
+                >
+                  <AiOutlineCheckCircle size={12} />
+                </button>
+              )}
+
+              {(item.status || "Active") !== "Disabled" ? (
+                <button
+                  onClick={() => handleToggleCategoryStatus(item, "Disabled")}
+                  title="Vô hiệu hóa"
+                  className="bg-white text-red-600 hover:text-red-800 p-1 rounded-full shadow-xs hover:bg-red-50 cursor-pointer border border-red-200"
+                >
+                  <AiOutlineBlock size={12} />
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleToggleCategoryStatus(item, "Active")}
+                  title="Mở lại danh mục"
+                  className="bg-white text-emerald-600 hover:text-emerald-800 p-1 rounded-full shadow-xs hover:bg-emerald-50 cursor-pointer border border-emerald-200"
+                >
+                  <AiOutlineCheckCircle size={12} />
+                </button>
+              )}
             </div>
 
             <div

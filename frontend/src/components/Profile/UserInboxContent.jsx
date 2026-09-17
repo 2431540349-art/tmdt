@@ -302,7 +302,7 @@ const UserInboxContent = () => {
                           <img
                             src={getAvatarUrl(item.images)}
                             className="w-56 h-56 object-cover rounded-lg mb-1 border border-gray-200"
-                            alt="Sent image"
+                            alt="Attachment"
                           />
                         )}
                         {item.text && (

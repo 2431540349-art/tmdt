@@ -161,6 +161,7 @@ npm start
 STAP-3
 cd backend
 npm install
+npm install google-auth-library
 tạo thư mụcuploads
 Tạo configthư mục và .envtệp
 sử dụng tệp in.env của Cradincial.

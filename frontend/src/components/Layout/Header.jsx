@@ -124,6 +124,24 @@ const Header = ({ activeHeading }) => {
     }
   });
 
+  // Helper to handle avatar URLs (object, relative string, absolute URL, null)
+  const getUserAvatarUrl = (userObj) => {
+    if (!userObj) return "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+    let avatar = userObj.avatar;
+    if (!avatar) return "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+    if (typeof avatar === "object" && avatar !== null) {
+      avatar = avatar.url || avatar.public_id || "";
+    }
+    if (typeof avatar === "string" && avatar.trim().length > 0) {
+      if (avatar.startsWith("http://") || avatar.startsWith("https://") || avatar.startsWith("data:")) {
+        return avatar;
+      }
+      const cleanPath = avatar.replace(/^\/+/, "");
+      return `${backend_url}${cleanPath}`;
+    }
+    return "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+  };
+
   return (
     <>
       {/* Top Navbar */}
@@ -159,9 +177,17 @@ const Header = ({ activeHeading }) => {
             <Link to="/faq" className="hover:opacity-80">Hỗ trợ</Link>
             <div className="border-l border-white/40 h-[14px]"></div>
             {isAuthenticated ? (
-               <Link to="/profile" className="flex items-center gap-1 hover:opacity-80">
-                  <img src={`${backend_url}${user.avatar}`} className="w-[20px] h-[20px] rounded-full" alt="" />
-                  <span>{user.name}</span>
+               <Link to="/profile" className="flex items-center gap-1.5 hover:opacity-80">
+                  <img
+                    src={getUserAvatarUrl(user)}
+                    className="w-[22px] h-[22px] rounded-full object-cover border border-white/40 shadow-xs"
+                    alt={user?.name || "Avatar"}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+                    }}
+                  />
+                  <span className="font-medium truncate max-w-[120px]">{user?.name}</span>
                </Link>
             ) : (
                <>
@@ -487,9 +513,13 @@ const Header = ({ activeHeading }) => {
                 <div>
                   <Link to="/profile" onClick={() => setOpen(false)}>
                     <img
-                      src={`${backend_url}${user.avatar}`}
-                      alt="Profile img"
-                      className="w-[50px] h-[50px] rounded-full border-[2px] border-[#ee4d2d]"
+                      src={getUserAvatarUrl(user)}
+                      alt={user?.name || "Profile img"}
+                      className="w-[50px] h-[50px] rounded-full object-cover border-[2px] border-[#ee4d2d]"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+                      }}
                     />
                   </Link>
                 </div>

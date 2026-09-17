@@ -107,15 +107,40 @@ export const updateCategoryDetails = (identifier, newImageUrl, newTitle, newSubT
 };
 
 /**
- * Delete a custom category by ID
+ * Update a category status ("Active", "Hidden", "Disabled")
  */
-export const deleteCustomCategory = (id) => {
-  const saved = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
-  if (!saved) return;
+export const updateCategoryStatus = (identifier, status) => {
+  const savedOverrides = localStorage.getItem(OVERRIDES_KEY);
+  const overrides = savedOverrides ? JSON.parse(savedOverrides) : {};
 
-  const customCategories = JSON.parse(saved);
-  const filtered = customCategories.filter((c) => c.id !== id);
-  localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(filtered));
+  overrides[identifier] = {
+    ...(overrides[identifier] || {}),
+    status,
+  };
+
+  localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
+
+  const savedCustom = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+  if (savedCustom) {
+    const customCategories = JSON.parse(savedCustom);
+    const updated = customCategories.map((c) => {
+      if (c.id === identifier || c.title === identifier) {
+        return {
+          ...c,
+          status,
+        };
+      }
+      return c;
+    });
+    localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(updated));
+  }
 
   window.dispatchEvent(new Event("shopee_categories_updated"));
+};
+
+/**
+ * Legacy delete replaces with soft disable
+ */
+export const deleteCustomCategory = (id) => {
+  updateCategoryStatus(id, "Disabled");
 };

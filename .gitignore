@@ -1,5 +1,6 @@
 # dependencies
 backend/.env
+frontend/.env
 backend/config/.env
 **/.env
 backend/uploads

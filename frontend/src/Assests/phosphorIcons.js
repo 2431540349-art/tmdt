@@ -10,6 +10,7 @@ export {
   AiFillStar,
   AiOutlineAppstore,
   AiOutlineArrowRight,
+  AiOutlineBlock,
   AiOutlineCamera,
   AiOutlineCheckCircle,
   AiOutlineClockCircle,
