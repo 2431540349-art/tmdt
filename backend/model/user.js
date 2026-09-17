@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: [true, "Please enter your email!"],
     },
+    // gg
+
     googleId: {
         type: String,
         unique: true,
