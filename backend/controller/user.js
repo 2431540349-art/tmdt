@@ -489,4 +489,167 @@ router.delete(
   })
 );
 
+// Send OTP to Gmail
+router.post(
+  "/forgot-password",
+  catchAsyncErrors(async (req, res, next) => {
+    try {
+      const { email } = req.body;
+
+      if (!email) {
+        return next(new ErrorHandler("Please provide your email", 400));
+      }
+
+      const user = await User.findOne({ email });
+
+      if (!user) {
+        return next(new ErrorHandler("User not found", 404));
+      }
+
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+      console.log("OTP được tạo cho", user.email, ":", otp);
+
+      user.otp = otp;
+      user.otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+
+      await user.save({ validateBeforeSave: false });
+
+      user.otp = otp;
+      user.otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+
+      await user.save({ validateBeforeSave: false });
+
+      await sendMail({
+        email: user.email,
+        subject: "Password Reset OTP",
+        message: `Your password reset OTP is: ${otp}. This OTP will expire in 5 minutes.`,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "OTP sent successfully to your email",
+      });
+    } catch (error) {
+      return next(new ErrorHandler(error.message, 500));
+    }
+  })
+);
+
+// Verify OTP
+router.post(
+  "/verify-forgot-otp",
+  catchAsyncErrors(async (req, res, next) => {
+    try {
+      const { email, otp } = req.body;
+
+      if (!email || !otp) {
+        return next(
+          new ErrorHandler("Email and OTP are required", 400)
+        );
+      }
+
+      const user = await User.findOne({ email }).select(
+        "+otp +otpExpires"
+      );
+
+      if (!user) {
+        return next(new ErrorHandler("User not found", 404));
+      }
+
+      const inputOtp = String(otp).trim();
+      const savedOtp = String(user.otp || "").trim();
+
+      console.log("Email:", email);
+      console.log("OTP nhập vào:", inputOtp);
+      console.log("OTP trong database:", savedOtp);
+      console.log("Thời gian hết hạn:", user.otpExpires);
+      console.log("Thời gian hiện tại:", new Date());
+
+      if (!user.otp || savedOtp !== inputOtp) {
+        return next(new ErrorHandler("Invalid OTP", 400));
+      }
+
+      if (
+        !user.otpExpires ||
+        user.otpExpires.getTime() < Date.now()
+      ) {
+        return next(new ErrorHandler("OTP has expired", 400));
+      }
+
+      const resetToken = jwt.sign(
+        {
+          id: user._id,
+          email: user.email,
+          purpose: "reset-password",
+        },
+        process.env.JWT_SECRET_KEY,
+        {
+          expiresIn: "10m",
+        }
+      );
+
+      user.otp = undefined;
+      user.otpExpires = undefined;
+
+      await user.save({ validateBeforeSave: false });
+
+      res.status(200).json({
+        success: true,
+        message: "OTP verified successfully",
+        resetToken,
+      });
+    } catch (error) {
+      return next(new ErrorHandler(error.message, 500));
+    }
+  })
+);
+// Reset password
+router.post(
+  "/reset-password",
+  catchAsyncErrors(async (req, res, next) => {
+    try {
+      const { resetToken, password, confirmPassword } = req.body;
+
+      if (!resetToken || !password || !confirmPassword) {
+        return next(
+          new ErrorHandler("All fields are required", 400)
+        );
+      }
+
+      if (password !== confirmPassword) {
+        return next(
+          new ErrorHandler("Passwords do not match", 400)
+        );
+      }
+
+      const decoded = jwt.verify(
+        resetToken,
+        process.env.JWT_SECRET_KEY
+      );
+
+      if (decoded.purpose !== "reset-password") {
+        return next(new ErrorHandler("Invalid reset token", 400));
+      }
+
+      const user = await User.findById(decoded.id).select("+password");
+
+      if (!user) {
+        return next(new ErrorHandler("User not found", 404));
+      }
+
+      user.password = password;
+
+      await user.save();
+
+      res.status(200).json({
+        success: true,
+        message: "Password reset successfully",
+      });
+    } catch (error) {
+      return next(new ErrorHandler(error.message, 500));
+    }
+  })
+);
+
 module.exports = router;

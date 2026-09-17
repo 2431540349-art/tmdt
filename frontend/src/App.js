@@ -4,6 +4,7 @@ import Store from "./redux/store";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import {
   LoginPage,
+  ForgotPasswordPage,
   SignupPage,
   ActivationPage,
   HomePage,
@@ -91,6 +92,10 @@ const App = () => {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/forgot-password"
+          element={<ForgotPasswordPage />}
+        />
         <Route path="/sign-up" element={<SignupPage />} />
         <Route
           path="/activation/:activation_token"
