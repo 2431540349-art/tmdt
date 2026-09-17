@@ -9,8 +9,10 @@ const sendMail = require("../utils/sendMail");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const sendToken = require("../utils/jwtToken");
 const { isAuthenticated, isAdmin } = require("../middleware/auth");
+const { OAuth2Client } = require("google-auth-library");
 
 const router = express.Router();
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 router.post("/create-user", upload.single("file"), async (req, res, next) => {
   try {
@@ -105,6 +107,60 @@ router.post(
       return next(new ErrorHandler(error.message, 500));
     }
   })
+);
+// Google login
+router.post(
+    "/google-login",
+    catchAsyncErrors(async (req, res, next) => {
+        try {
+            const { credential } = req.body;
+
+            if (!credential) {
+                return next(new ErrorHandler("Google credential is missing", 400));
+            }
+
+            const ticket = await googleClient.verifyIdToken({
+                idToken: credential,
+                audience: process.env.GOOGLE_CLIENT_ID,
+            });
+
+            const payload = ticket.getPayload();
+
+            const { sub, name, email, picture, email_verified } = payload;
+
+            if (!email || !email_verified) {
+                return next(new ErrorHandler("Google account is not verified", 400));
+            }
+            const user = await User.findOne({ googleId: sub });
+
+            if (user) {
+                return sendToken(user, 200, res);
+            }
+            const existingUser = await User.findOne({ email });
+
+            if (existingUser) {
+                existingUser.googleId = sub;
+
+                if (!existingUser.avatar && picture) {
+                    existingUser.avatar = picture;
+                }
+
+                await existingUser.save();
+
+                return sendToken(existingUser, 200, res);
+            }
+            const newUser = await User.create({
+                name,
+                email,
+                googleId: sub,
+                avatar: picture,
+            });
+
+            return sendToken(newUser, 201, res);
+        } catch (error) {
+            return next(new ErrorHandler(error.message, 500));
+        }
+    })
 );
 
 // login user
