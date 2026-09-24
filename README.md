@@ -156,12 +156,13 @@ git clone https://github.com/2431540349-art/tmdt.git
 
 STAP-2
 cd frontend
-npm install
+npm install --legacy-peer-deps
 npm start
 STAP-3
 cd backend
 npm install
 npm install google-auth-library
+npm install axios
 tạo thư mụcuploads
 Tạo configthư mục và .envtệp
 sử dụng tệp in.env của Cradincial.
@@ -183,3 +184,6 @@ npm install
 tạo một .envtệp
 PORT = 4000
 npm start
+STAP 5
+cd miniAI/backend
+python app_robust.py

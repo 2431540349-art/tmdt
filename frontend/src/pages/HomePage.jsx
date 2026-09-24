@@ -8,6 +8,7 @@ import CategoryCampaignBlock from '../components/Route/CategoryCampaignBlock/Cat
 import SuggestedProducts from '../components/Route/SuggestedProducts/SuggestedProducts';
 import TradeInBanner from '../components/Route/TradeInBanner/TradeInBanner';
 import Footer from "../components/Layout/Footer";
+import AIRecommendedProducts from "../components/AIRecommendedProducts";
 
 const HomePage = () => {
     return (
@@ -46,7 +47,7 @@ const HomePage = () => {
             />
 
             {/* Personalized "Gợi Ý Cho Bạn" Feed */}
-            <SuggestedProducts />
+            <AIRecommendedProducts />
 
             {/* Trade-in Promo & Brand Logos Footer Bar */}
             <TradeInBanner />

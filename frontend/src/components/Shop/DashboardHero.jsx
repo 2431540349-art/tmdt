@@ -9,6 +9,7 @@ import { getAllOrdersOfShop } from "../../redux/actions/order";
 import { getAllProductsShop } from "../../redux/actions/product";
 import { Button } from "@material-ui/core";
 import { DataGrid } from "@material-ui/data-grid";
+import AIBestSellers from "../../pages/Shop/AIBestSellers";
 
 const DashboardHero = () => {
     const dispatch = useDispatch();
@@ -208,6 +209,9 @@ const DashboardHero = () => {
                     </div>
                 </div>
             </div>
+
+            {/* 2. CHÈN BẢNG THỐNG KÊ AI VÀO ĐÂY */}
+            <AIBestSellers />
 
             {/* Section: Đơn Hàng Mới Nhất */}
             <div className="bg-white p-5 border border-gray-200 rounded-none shadow-2xs">

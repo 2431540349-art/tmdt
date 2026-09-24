@@ -4,6 +4,7 @@ import Footer from "../../components/Layout/Footer";
 import ShopInfo from "../../components/Shop/ShopInfo";
 import ShopProfileData from "../../components/Shop/ShopProfileData";
 
+
 const ShopHomePage = () => {
   return (
     <div>
