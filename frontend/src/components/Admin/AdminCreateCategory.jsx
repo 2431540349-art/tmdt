@@ -6,7 +6,6 @@ import {
   updateCategoryDetails,
 } from "../../utils/categoryHelper";
 import {
-  AiOutlinePlusCircle,
   AiOutlineSearch,
   AiOutlineCamera,
   AiOutlineLink,
@@ -17,6 +16,8 @@ import {
   AiOutlineCheckCircle,
 } from "../../Assests/phosphorIcons";
 import { toast } from "react-toastify";
+import axios from "axios";
+import { getErrorMessage, server } from "../../server";
 
 const AdminCreateCategory = () => {
   const [categories, setCategories] = useState([]);
@@ -30,12 +31,14 @@ const AdminCreateCategory = () => {
   const [subTitle, setSubTitle] = useState("");
   const [imageType, setImageType] = useState("device"); // 'device' | 'url'
   const [imageUrl, setImageUrl] = useState("");
+  const [imageFile, setImageFile] = useState(null);
 
   // Edit states
   const [editTitle, setEditTitle] = useState("");
   const [editSubTitle, setEditSubTitle] = useState("");
   const [editImgType, setEditImgType] = useState("device");
   const [editImageUrl, setEditImageUrl] = useState("");
+  const [editImageFile, setEditImageFile] = useState(null);
 
   const loadData = () => {
     setCategories(getAllCategories());
@@ -54,9 +57,20 @@ const AdminCreateCategory = () => {
   const handleFileChange = (e, isEdit = false) => {
     const file = e.target.files[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Vui lòng chọn ảnh có kích thước dưới 5MB!");
+      if (
+        file.size > 10 * 1024 * 1024 ||
+        !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
+          file.type
+        )
+      ) {
+        toast.error("Chỉ chấp nhận JPEG, PNG, WebP hoặc GIF tối đa 10MB.");
+        e.target.value = "";
         return;
+      }
+      if (isEdit) {
+        setEditImageFile(file);
+      } else {
+        setImageFile(file);
       }
       const reader = new FileReader();
       reader.onload = () => {
@@ -74,22 +88,47 @@ const AdminCreateCategory = () => {
     setTitle("");
     setSubTitle("");
     setImageUrl("");
+    setImageFile(null);
     setImageType("device");
   };
 
-  const handleCreateCategory = (e) => {
+  const uploadCategoryImage = async (file) => {
+    const formData = new FormData();
+    formData.append("image", file);
+    const response = await axios.post(
+      `${server}/category/upload-image`,
+      formData,
+      { withCredentials: true }
+    );
+    return response.data.image;
+  };
+
+  const handleCreateCategory = async (e) => {
     e.preventDefault();
     try {
+      if (
+        categories.some(
+          (category) =>
+            category.title.trim().toLowerCase() === title.trim().toLowerCase()
+        )
+      ) {
+        toast.error("Danh mục này đã tồn tại!");
+        return;
+      }
+
+      const uploadedImage = imageType === "device" && imageFile
+        ? await uploadCategoryImage(imageFile)
+        : imageUrl;
       addNewCategory({
         title,
         subTitle,
-        image_Url: imageUrl || "https://cdn-icons-png.flaticon.com/512/3737/3737372.png",
+        image_Url: uploadedImage || "https://cdn-icons-png.flaticon.com/512/3737/3737372.png",
       });
       toast.success("Tạo danh mục sản phẩm sàn thành công!");
       resetForm();
       setOpenModal(false);
     } catch (err) {
-      toast.error(err.message || "Có lỗi xảy ra khi tạo danh mục!");
+      toast.error(getErrorMessage(err, "Có lỗi xảy ra khi tạo danh mục!"));
     }
   };
 
@@ -98,21 +137,25 @@ const AdminCreateCategory = () => {
     setEditTitle(item.title || "");
     setEditSubTitle(item.subTitle || "");
     setEditImageUrl(item.image_Url || "");
+    setEditImageFile(null);
     setEditImgType("device");
     setOpenEditModal(true);
   };
 
-  const handleSaveEditCategory = (e) => {
+  const handleSaveEditCategory = async (e) => {
     e.preventDefault();
     if (!editingItem) return;
     try {
+      const uploadedImage = editImgType === "device" && editImageFile
+        ? await uploadCategoryImage(editImageFile)
+        : editImageUrl;
       const key = editingItem.id || editingItem.title;
-      updateCategoryDetails(key, editImageUrl, editTitle, editSubTitle);
+      updateCategoryDetails(key, uploadedImage, editTitle, editSubTitle);
       toast.success("Cập nhật danh mục thành công!");
       setOpenEditModal(false);
       setEditingItem(null);
     } catch (err) {
-      toast.error("Lỗi khi cập nhật danh mục!");
+      toast.error(getErrorMessage(err, "Lỗi khi cập nhật danh mục!"));
     }
   };
 
@@ -339,6 +382,7 @@ const AdminCreateCategory = () => {
                     onClick={() => {
                       setImageType("device");
                       setImageUrl("");
+                      setImageFile(null);
                     }}
                     className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer border ${
                       imageType === "device"
@@ -355,6 +399,7 @@ const AdminCreateCategory = () => {
                     onClick={() => {
                       setImageType("url");
                       setImageUrl("");
+                      setImageFile(null);
                     }}
                     className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer border ${
                       imageType === "url"
@@ -373,7 +418,7 @@ const AdminCreateCategory = () => {
                     <p className="text-xs text-gray-500 font-medium">Nhấp chọn ảnh minh họa</p>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={(e) => handleFileChange(e, false)}
                       className="hidden"
                     />
@@ -382,7 +427,10 @@ const AdminCreateCategory = () => {
                   <input
                     type="url"
                     value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
+                    onChange={(e) => {
+                      setImageUrl(e.target.value);
+                      setImageFile(null);
+                    }}
                     placeholder="https://example.com/image.png"
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#ee4d2d] text-sm"
                   />
@@ -472,6 +520,8 @@ const AdminCreateCategory = () => {
                     type="button"
                     onClick={() => {
                       setEditImgType("device");
+                      setEditImageUrl("");
+                      setEditImageFile(null);
                     }}
                     className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer border ${
                       editImgType === "device"
@@ -487,6 +537,8 @@ const AdminCreateCategory = () => {
                     type="button"
                     onClick={() => {
                       setEditImgType("url");
+                      setEditImageUrl("");
+                      setEditImageFile(null);
                     }}
                     className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer border ${
                       editImgType === "url"
@@ -505,7 +557,7 @@ const AdminCreateCategory = () => {
                     <p className="text-xs text-gray-500 font-medium">Nhấp chọn ảnh mới từ thiết bị</p>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={(e) => handleFileChange(e, true)}
                       className="hidden"
                     />
@@ -514,7 +566,10 @@ const AdminCreateCategory = () => {
                   <input
                     type="url"
                     value={editImageUrl}
-                    onChange={(e) => setEditImageUrl(e.target.value)}
+                    onChange={(e) => {
+                      setEditImageUrl(e.target.value);
+                      setEditImageFile(null);
+                    }}
                     placeholder="https://example.com/new-image.jpg"
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#ee4d2d]"
                   />

@@ -3,6 +3,8 @@ const Category = require("../model/category");
 const { isAuthenticated, isAdmin } = require("../middleware/auth");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const ErrorHandler = require("../utils/ErrorHandler");
+const { upload } = require("../multer");
+const { uploadImage } = require("../utils/cloudinaryStorage");
 
 const router = express.Router();
 
@@ -30,6 +32,20 @@ router.get(
   catchAsyncErrors(async (_req, res) => {
     const categories = await Category.find().sort({ name: 1 });
     res.status(200).json({ success: true, categories });
+  })
+);
+
+router.post(
+  "/upload-image",
+  isAuthenticated,
+  isAdmin("Admin"),
+  upload.single("image"),
+  catchAsyncErrors(async (req, res, next) => {
+    if (!req.file) {
+      return next(new ErrorHandler("Please upload a category image", 400));
+    }
+    const image = await uploadImage(req.file, "categories");
+    res.status(201).json({ success: true, image });
   })
 );
 

@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { backend_url } from "../../server";
+import { getMediaUrl } from "../../utils/mediaUrl";
 import styles from "../../styles/styles";
 import CountDown from "./CountDown";
 import { Link } from "react-router-dom";
@@ -37,7 +37,7 @@ const EventCard = ({ active, data }) => {
       } lg:flex p-2`}
     >
       <div className="w-full lg:w-[50%] m-auto">
-        <img src={`${backend_url}${data.images[0]}`} alt="" />
+        <img src={getMediaUrl(data.images?.[0])} alt="" />
       </div>
 
       <div className="w-full lg:[w-50%] flex flex-col justify-center">

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { backend_url, getErrorMessage, server } from "../../server";
+import { getErrorMessage, server } from "../../server";
+import { getMediaUrl } from "../../utils/mediaUrl";
 import { AiOutlineCamera } from "../../Assests/phosphorIcons";
 import styles from "../../styles/styles";
 import axios from "axios";
@@ -67,7 +68,7 @@ const ShopSettings = () => {
                     <div className="relative">
                         <img
                             src={
-                                avatar ? URL.createObjectURL(avatar) : `${backend_url}/${seller.avatar}`
+                                avatar ? URL.createObjectURL(avatar) : getMediaUrl(seller.avatar)
                             }
                             alt=""
                             className="w-[200px] h-[200px] rounded-full cursor-pointer"

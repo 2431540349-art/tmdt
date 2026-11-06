@@ -1,7 +1,5 @@
 const express = require("express");
-const path = require("path");
 const router = express.Router();
-const fs = require("fs");
 const jwt = require("jsonwebtoken");
 const sendMail = require("../utils/sendMail");
 const Shop = require("../model/shop");
@@ -9,6 +7,7 @@ const { isAuthenticated, isSeller, isAdmin } = require("../middleware/auth");
 const { upload } = require("../multer");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const ErrorHandler = require("../utils/ErrorHandler");
+const { deleteImage, uploadImage } = require("../utils/cloudinaryStorage");
 
 const sendShopToken = require("../utils/shopToken");
 
@@ -16,28 +15,22 @@ const sendShopToken = require("../utils/shopToken");
 router.post("/create-shop", upload.single("file"), async (req, res, next) => {
   try {
     const { email } = req.body;
+    if (!req.file) {
+      return next(new ErrorHandler("Please upload a shop image", 400));
+    }
     const sellerEmail = await Shop.findOne({ email });
 
     if (sellerEmail) {
-      const filename = req.file.filename;
-      const filePath = `uploads/${filename}`;
-      fs.unlink(filePath, (err) => {
-        if (err) {
-          console.log(err);
-          res.status(500).json({ message: "Error deleting file" });
-        }
-      });
       return next(new ErrorHandler("User already exists", 400));
     }
 
-    const filename = req.file.filename;
-    const fileUrl = path.join(filename);
+    const avatar = await uploadImage(req.file, "shops/avatars");
 
     const seller = {
       name: req.body.name,
       email: email,
       password: req.body.password,
-      avatar: fileUrl,
+      avatar,
       address: req.body.address,
       phoneNumber: req.body.phoneNumber,
     };
@@ -57,6 +50,11 @@ router.post("/create-shop", upload.single("file"), async (req, res, next) => {
         message: `please check your email:- ${seller.email} to activate your shop!`,
       });
     } catch (error) {
+      try {
+        await deleteImage(avatar);
+      } catch (cleanupError) {
+        console.error("Cloudinary shop avatar cleanup failed:", cleanupError.message);
+      }
       return next(new ErrorHandler(error.message, 500));
     }
   } catch (error) {
@@ -206,26 +204,38 @@ router.put(
   isSeller,
   upload.single("image"),
   catchAsyncErrors(async (req, res, next) => {
+    if (!req.file) {
+      return next(new ErrorHandler("Please upload a shop image", 400));
+    }
+    let newAvatar;
+    let oldAvatar;
+    let updatedShop;
     try {
       const existsUser = await Shop.findById(req.seller._id);
+      if (!existsUser) {
+        return next(new ErrorHandler("Shop not found", 404));
+      }
 
-      const existAvatarPath = `uploads/${existsUser.avatar}`;
-
-      fs.unlinkSync(existAvatarPath);
-
-      const fileUrl = path.join(req.file.filename);
-
-      const seller = await Shop.findByIdAndUpdate(req.seller._id, {
-        avatar: fileUrl,
-      });
-
-      res.status(200).json({
-        success: true,
-        seller,
-      });
+      newAvatar = await uploadImage(req.file, "shops/avatars");
+      oldAvatar = existsUser.avatar;
+      existsUser.avatar = newAvatar;
+      updatedShop = await existsUser.save();
     } catch (error) {
+      if (newAvatar) {
+        try {
+          await deleteImage(newAvatar);
+        } catch (cleanupError) {
+          console.error("Cloudinary shop avatar cleanup failed:", cleanupError.message);
+        }
+      }
       return next(new ErrorHandler(error.message, 500));
     }
+    try {
+      await deleteImage(oldAvatar);
+    } catch (error) {
+      console.error("Cloudinary old shop avatar cleanup failed:", error.message);
+    }
+    return res.status(200).json({ success: true, seller: updatedShop });
   })
 );
 

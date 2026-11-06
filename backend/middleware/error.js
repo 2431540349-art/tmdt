@@ -4,6 +4,13 @@ module.exports = (err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.message = err.message || "Internal server Error";
 
+  if (err.name === "MulterError") {
+    err.statusCode = 400;
+    if (err.code === "LIMIT_FILE_SIZE") {
+      err.message = "Image files must be 10 MB or smaller";
+    }
+  }
+
   // wrong mongodb id error
   if (err.name === "CastError") {
     const message = `Resources not found with this id.. Invalid ${err.path}`;

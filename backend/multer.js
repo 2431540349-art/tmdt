@@ -1,15 +1,24 @@
 const multer = require("multer");
-const path = require("path");
+const IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 
-const storage = multer.diskStorage({
-  destination: function (req, res, cb) {
-    cb(null, path.join(__dirname, "./uploads"));
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    const filename = file.originalname.split(".")[0];
-    cb(null, filename + "-" + uniqueSuffix + ".png");
+const storage = multer.memoryStorage();
+
+exports.upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, callback) => {
+    if (!IMAGE_TYPES.has(file.mimetype)) {
+      const error = new Error(
+        "Only JPEG, PNG, WebP, and GIF images are allowed"
+      );
+      error.statusCode = 400;
+      return callback(error);
+    }
+    return callback(null, true);
   },
 });
-
-exports.upload = multer({ storage: storage });

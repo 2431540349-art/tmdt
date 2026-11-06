@@ -5,7 +5,7 @@ const Conversation = require("../model/conversation");
 const ErrorHandler = require("../utils/ErrorHandler");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const { upload } = require("../multer");
-const path = require("path");
+const { deleteImage, uploadImage } = require("../utils/cloudinaryStorage");
 
 const router = express.Router();
 const DEFAULT_PAGE_SIZE = 30;
@@ -23,8 +23,8 @@ router.post(
       return next(new ErrorHandler("Conversation and sender IDs must be valid ObjectIds", 400));
     }
 
-    const image = req.file ? path.basename(req.file.filename) : undefined;
-    if (!String(text).trim() && !image) {
+    let image;
+    if (!String(text).trim() && !req.file) {
       return next(new ErrorHandler("A message must contain text or an image", 400));
     }
 
@@ -36,12 +36,25 @@ router.post(
       return next(new ErrorHandler("Sender is not a member of this conversation", 403));
     }
 
-    const message = await Messages.create({
-      conversationId: conversation._id,
-      sender: new mongoose.Types.ObjectId(sender),
-      text: String(text),
-      ...(image ? { images: image } : {}),
-    });
+    if (req.file) {
+      image = await uploadImage(req.file, `messages/${conversation._id}`);
+    }
+    let message;
+    try {
+      message = await Messages.create({
+        conversationId: conversation._id,
+        sender: new mongoose.Types.ObjectId(sender),
+        text: String(text),
+        ...(image ? { images: image } : {}),
+      });
+    } catch (error) {
+      try {
+        await deleteImage(image);
+      } catch (cleanupError) {
+        console.error("Cloudinary message image cleanup failed:", cleanupError.message);
+      }
+      throw error;
+    }
 
     return res.status(201).json({
       success: true,

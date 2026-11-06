@@ -85,6 +85,23 @@ Tin nhắn được lưu thành từng document trong collection `messages`, có
 
 Endpoint `GET /api/v2/message/get-all-messages/:id` hỗ trợ `limit` (mặc định 30, tối đa 100) và cursor `beforeCreatedAt` + `beforeId`. Không chạy migration khi backend còn nhận ghi chat.
 
+## Lưu ảnh lên Cloudinary
+
+Ảnh tải lên từ ứng dụng (avatar khách hàng/cửa hàng, ảnh sản phẩm/sự kiện/chat và ảnh danh mục tùy chỉnh) được backend đưa lên Cloudinary. MongoDB lưu URL ảnh Cloudinary; file tối đa 10 MB và chỉ nhận JPEG, PNG, WebP hoặc GIF. Không đưa API secret lên frontend.
+
+1. Tạo tài khoản Cloudinary và lấy `cloud_name`, API key và API secret từ Dashboard.
+2. Thêm các biến sau vào `backend/config/.env` (API key và API secret hiện có thể giữ nguyên nếu đã đặt đúng tên):
+
+   ```dotenv
+   CLOUDINARY_CLOUD_NAME=your-cloud-name
+   CLOUDINARY_API_KEY=your-api-key
+   CLOUDINARY_API_SECRET=your-api-secret
+   ```
+
+3. Cài dependencies trong thư mục `backend` bằng `npm install`, sau đó khởi động lại backend.
+
+Upload và xóa ảnh được thực hiện qua backend. Không có thao tác chuyển ảnh cũ; ảnh danh mục mặc định hoặc URL nhập thủ công vẫn giữ nguyên, còn ảnh chọn từ thiết bị được tải lên Cloudinary.
+
 Trang xác thực người bán 
 
 Đăng ký người bán 

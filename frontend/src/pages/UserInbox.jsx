@@ -10,6 +10,7 @@ import { AiOutlineArrowRight, AiOutlineSend } from "../Assests/phosphorIcons";
 import { TfiGallery } from "../Assests/phosphorIcons";
 import styles from "../styles/styles";
 import { fetchChatMessages } from "../utils/chatMessages";
+import { getMediaUrl } from "../utils/mediaUrl";
 const ENDPOINT = "http://localhost:4000/";
 const socketId = socketIO(ENDPOINT, { transports: ["websocket"] });
 
@@ -513,7 +514,7 @@ const SellerInbox = ({
               )}
               {item.images && (
                 <img
-                  src={`${backend_url}${item.images}`}
+                  src={getMediaUrl(item.images)}
                   className="w-[300px] h-[300px] object-cover rounded-[10px] ml-2 mb-2"
                   alt=""
                 />

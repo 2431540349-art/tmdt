@@ -1,15 +1,14 @@
 const express = require("express");
-const path = require("path");
 const User = require("../model/user");
 const { upload } = require("../multer");
 const ErrorHandler = require("../utils/ErrorHandler");
-const fs = require("fs");
 const jwt = require("jsonwebtoken");
 const sendMail = require("../utils/sendMail");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const sendToken = require("../utils/jwtToken");
 const { isAuthenticated, isAdmin } = require("../middleware/auth");
 const { OAuth2Client } = require("google-auth-library");
+const { deleteImage, uploadImage } = require("../utils/cloudinaryStorage");
 
 const router = express.Router();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -17,30 +16,21 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 router.post("/create-user", upload.single("file"), async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
+    if (!req.file) {
+      return next(new ErrorHandler("Please upload a profile image", 400));
+    }
     const userEmail = await User.findOne({ email });
 
     if (userEmail) {
-      // if user already exits account is not create and file is deleted
-      const filename = req.file.filename;
-      const filePath = `uploads/${filename}`;
-      fs.unlink(filePath, (err) => {
-        if (err) {
-          console.log(err);
-          res.status(500).json({ message: "Error deleting file" });
-        }
-      });
-
       return next(new ErrorHandler("User already exits", 400));
     }
 
-    const filename = req.file.filename;
-    const fileUrl = path.join(filename);
-
+    const avatar = await uploadImage(req.file, "users/avatars");
     const user = {
       name: name,
       email: email,
       password: password,
-      avatar: fileUrl,
+      avatar,
     };
 
     const activationToken = createActivationToken(user);
@@ -59,6 +49,11 @@ router.post("/create-user", upload.single("file"), async (req, res, next) => {
         message: `please check your email:- ${user.email} to activate your account!`,
       });
     } catch (err) {
+      try {
+        await deleteImage(avatar);
+      } catch (cleanupError) {
+        console.error("Cloudinary avatar cleanup failed:", cleanupError.message);
+      }
       return next(new ErrorHandler(err.message, 500));
     }
   } catch (err) {
@@ -284,37 +279,41 @@ router.put(
   isAuthenticated,
   upload.single("image"),
   catchAsyncErrors(async (req, res, next) => {
+    if (!req.file) {
+      return next(new ErrorHandler("Please upload a profile image", 400));
+    }
+    let newAvatar;
+    let oldAvatar;
+    let updatedUser;
     try {
       const existsUser = await User.findById(req.user.id);
-
-      if (existsUser.avatar) {
-        const existAvatarPath = `uploads/${existsUser.avatar}`;
-        if (fs.existsSync(existAvatarPath)) {
-          try {
-            fs.unlinkSync(existAvatarPath);
-          } catch (e) {
-            console.log("Error deleting old avatar:", e);
-          }
-        }
+      if (!existsUser) {
+        return next(new ErrorHandler("User not found", 404));
       }
 
-      const fileUrl = path.join(req.file.filename); // new image
-
-      /* The code `const user = await User.findByIdAndUpdate(req.user.id, { avatar: fileUrl });` is
-        updating the avatar field of the user with the specified `req.user.id`. It uses the
-        `User.findByIdAndUpdate()` method to find the user by their id and update the avatar field
-        with the new `fileUrl` value. The updated user object is then stored in the `user` variable. */
-      const user = await User.findByIdAndUpdate(req.user.id, {
-        avatar: fileUrl,
-      });
-
-      res.status(200).json({
-        success: true,
-        user,
-      });
+      newAvatar = await uploadImage(req.file, "users/avatars");
+      oldAvatar = existsUser.avatar;
+      existsUser.avatar = newAvatar;
+      updatedUser = await existsUser.save();
     } catch (error) {
+      if (newAvatar) {
+        try {
+          await deleteImage(newAvatar);
+        } catch (cleanupError) {
+          console.error("Cloudinary avatar cleanup failed:", cleanupError.message);
+        }
+      }
       return next(new ErrorHandler(error.message, 500));
     }
+    try {
+      await deleteImage(oldAvatar);
+    } catch (error) {
+      console.error("Cloudinary old avatar cleanup failed:", error.message);
+    }
+    return res.status(200).json({
+      success: true,
+      user: updatedUser,
+    });
   })
 );
 

@@ -8,13 +8,14 @@ const Order = require("../model/order");
 const Shop = require("../model/shop");
 const { upload } = require("../multer");
 const ErrorHandler = require("../utils/ErrorHandler");
-const fs = require("fs");
+const { deleteImages, uploadImages } = require("../utils/cloudinaryStorage");
 
 // create product
 router.post(
   "/create-product",
-  upload.array("images"),
+  upload.array("images", 10),
   catchAsyncErrors(async (req, res, next) => {
+    let uploadedImages = [];
     try {
       const shopId = req.body.shopId;
       const shop = await Shop.findById(shopId);
@@ -22,7 +23,7 @@ router.post(
         return next(new ErrorHandler("Shop Id is invalid!", 400));
       } else {
         const files = req.files || [];
-        let imageUrls = files.map((file) => `${file.filename}`);
+        let imageUrls = [];
 
         const productData = { ...req.body, type: "normal" };
         if (productData.categoryId) {
@@ -49,7 +50,8 @@ router.post(
           });
         }
 
-        productData.images = imageUrls;
+        uploadedImages = await uploadImages(files, `products/${shop._id}`);
+        productData.images = [...uploadedImages, ...imageUrls];
         productData.shop = shop;
 
         const product = await Product.create(productData);
@@ -60,7 +62,12 @@ router.post(
         });
       }
     } catch (error) {
-      return next(new ErrorHandler(error, 400));
+      try {
+        await deleteImages(uploadedImages);
+      } catch (cleanupError) {
+        console.error("Cloudinary product image cleanup failed:", cleanupError.message);
+      }
+      return next(new ErrorHandler(error.message || error, 400));
     }
   })
 );

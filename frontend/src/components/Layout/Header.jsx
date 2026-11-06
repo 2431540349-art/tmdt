@@ -17,6 +17,7 @@ import DropDown from "./DropDown";
 import Navbar from "./Navbar";
 import { useSelector } from "react-redux";
 import { backend_url } from "../../server";
+import { getMediaUrl } from "../../utils/mediaUrl";
 import Cart from "../cart/Cart";
 import Wishlist from "../Wishlist/Wishlist";
 import { toast } from "react-toastify";
@@ -247,7 +248,7 @@ const Header = ({ activeHeading }) => {
                            >
                              <div className="w-full flex items-center p-2 hover:bg-orange-50/60 rounded transition-colors cursor-pointer gap-3">
                                <img
-                                 src={`${backend_url}${i.images[0]}`}
+                                 src={getMediaUrl(i.images?.[0])}
                                  alt={i.name}
                                  className="w-10 h-10 object-cover rounded border border-gray-200 shrink-0"
                                  onError={(e) => {
@@ -484,7 +485,7 @@ const Header = ({ activeHeading }) => {
                       <Link to={`/product/${i._id}`} key={index} onClick={() => setOpen(false)}>
                         <div className="flex items-center p-2 hover:bg-gray-50 rounded">
                           <img
-                            src={`${backend_url}${i.images[0]}`}
+                            src={getMediaUrl(i.images?.[0])}
                             alt=""
                             className="w-[40px] h-[40px] object-cover mr-2 rounded"
                           />
