@@ -1,26 +1,5 @@
 const mongoose = require("mongoose");
 
-const messageSchema = new mongoose.Schema(
-  {
-    sender: {
-      type: mongoose.Schema.Types.ObjectId,
-      required: true,
-    },
-    text: {
-      type: String,
-      default: "",
-    },
-    images: {
-      type: String,
-    },
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
-  },
-  { _id: true }
-);
-
 const conversationSchema = new mongoose.Schema(
   {
     groupTitle: {
@@ -34,14 +13,6 @@ const conversationSchema = new mongoose.Schema(
     },
     lastMessageId: {
       type: mongoose.Schema.Types.ObjectId,
-    },
-    messages: {
-      type: [messageSchema],
-      default: [],
-    },
-    nextBucketNumber: {
-      type: Number,
-      default: 1,
     },
   },
   { timestamps: true }

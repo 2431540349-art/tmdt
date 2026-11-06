@@ -1,7 +1,12 @@
 const mongoose = require("mongoose");
 
-const bucketMessageSchema = new mongoose.Schema(
+const messagesSchema = new mongoose.Schema(
   {
+    conversationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Conversation",
+      required: true,
+    },
     sender: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
@@ -18,29 +23,9 @@ const bucketMessageSchema = new mongoose.Schema(
       default: Date.now,
     },
   },
-  { _id: true }
+  { versionKey: false }
 );
 
-const messagesSchema = new mongoose.Schema(
-  {
-    conversationId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Conversation",
-      required: true,
-      index: true,
-    },
-    bucketNumber: {
-      type: Number,
-      required: true,
-    },
-    messages: {
-      type: [bucketMessageSchema],
-      default: [],
-    },
-  },
-  { timestamps: true }
-);
+messagesSchema.index({ conversationId: 1, createdAt: -1, _id: -1 });
 
-messagesSchema.index({ conversationId: 1, bucketNumber: 1 }, { unique: true });
-
-module.exports = mongoose.model("Messages", messagesSchema);
+module.exports = mongoose.model("Messages", messagesSchema, "messages");

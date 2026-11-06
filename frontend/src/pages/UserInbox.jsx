@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Header from "../components/Layout/Header";
 import { useSelector } from "react-redux";
 import socketIO from "socket.io-client";
@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { AiOutlineArrowRight, AiOutlineSend } from "../Assests/phosphorIcons";
 import { TfiGallery } from "../Assests/phosphorIcons";
 import styles from "../styles/styles";
+import { fetchChatMessages } from "../utils/chatMessages";
 const ENDPOINT = "http://localhost:4000/";
 const socketId = socketIO(ENDPOINT, { transports: ["websocket"] });
 
@@ -39,22 +40,38 @@ const UserInbox = () => {
   const [images, setImages] = useState();
   const [activeStatus, setActiveStatus] = useState(false);
   const [open, setOpen] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
+  const [messageCursor, setMessageCursor] = useState(null);
   const scrollRef = useRef(null);
+  const messagesContainerRef = useRef(null);
+  const pendingScrollRef = useRef(null);
+  const skipAutoScrollRef = useRef(false);
+  const currentChatIdRef = useRef(null);
+  currentChatIdRef.current = currentChat?._id;
 
   useEffect(() => {
     socketId.on("getMessage", (data) => {
       setArrivalMessage({
+        _id: data.messageId,
+        conversationId: data.conversationId,
         sender: data.senderId,
         text: data.text,
-        createdAt: Date.now(),
+        images: data.images,
+        createdAt: data.createdAt,
       });
     });
   }, []);
 
   useEffect(() => {
     arrivalMessage &&
+      currentChat?._id === arrivalMessage.conversationId &&
       currentChat?.members.includes(arrivalMessage.sender) &&
-      setMessages((prev) => [...prev, arrivalMessage]);
+      setMessages((prev) =>
+        prev.some((message) => message._id === arrivalMessage._id)
+          ? prev
+          : [...prev, arrivalMessage]
+      );
   }, [arrivalMessage, currentChat]);
 
   useEffect(() => {
@@ -116,18 +133,69 @@ const UserInbox = () => {
 
   // get messages
   useEffect(() => {
+    let cancelled = false;
+    pendingScrollRef.current = null;
+    skipAutoScrollRef.current = false;
+    setLoadingOlderMessages(false);
+    setMessages([]);
+    setHasMoreMessages(false);
+    setMessageCursor(null);
     const getMessage = async () => {
+      if (!currentChat?._id) return;
       try {
-        const response = await axios.get(
-          `${server}/message/get-all-messages/${currentChat?._id}`
-        );
-        setMessages(response.data.messages);
+        const response = await fetchChatMessages(currentChat._id);
+        if (cancelled) return;
+        setMessages(response.messages || []);
+        setHasMoreMessages(response.hasMore);
+        setMessageCursor(response.nextCursor);
       } catch (error) {
         console.log(error);
       }
     };
     getMessage();
+    return () => {
+      cancelled = true;
+    };
   }, [currentChat]);
+
+  const loadOlderMessages = async () => {
+    if (!currentChat?._id || !messageCursor || loadingOlderMessages) return;
+    const conversationId = currentChat._id;
+    const container = messagesContainerRef.current;
+    pendingScrollRef.current = container
+      ? { height: container.scrollHeight, top: container.scrollTop }
+      : null;
+    skipAutoScrollRef.current = true;
+    setLoadingOlderMessages(true);
+    try {
+      const response = await fetchChatMessages(conversationId, messageCursor);
+      if (currentChatIdRef.current !== conversationId) return;
+      if (!response.messages?.length) {
+        pendingScrollRef.current = null;
+        skipAutoScrollRef.current = false;
+      }
+      setMessages((previous) => [...(response.messages || []), ...previous]);
+      setHasMoreMessages(response.hasMore);
+      setMessageCursor(response.nextCursor);
+    } catch (error) {
+      pendingScrollRef.current = null;
+      skipAutoScrollRef.current = false;
+      console.log(error);
+    } finally {
+      setLoadingOlderMessages(false);
+    }
+  };
+
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current;
+    if (pendingScrollRef.current && container) {
+      container.scrollTop =
+        pendingScrollRef.current.top +
+        container.scrollHeight -
+        pendingScrollRef.current.height;
+      pendingScrollRef.current = null;
+    }
+  }, [messages]);
 
   // create new message
   const sendMessageHandler = async (e) => {
@@ -142,18 +210,21 @@ const UserInbox = () => {
       (member) => member !== user?._id
     );
 
-    socketId.emit("sendMessage", {
-      senderId: user?._id,
-      receiverId,
-      text: newMessage,
-    });
-
     try {
       if (newMessage !== "") {
         await axios
           .post(`${server}/message/create-new-message`, message)
           .then((res) => {
-            setMessages([...messages, res.data.message]);
+            setMessages((previous) => [...previous, res.data.message]);
+            socketId.emit("sendMessage", {
+              senderId: user?._id,
+              receiverId,
+              conversationId: currentChat._id,
+              messageId: res.data.message._id,
+              text: res.data.message.text,
+              images: res.data.message.images,
+              createdAt: res.data.message.createdAt,
+            });
             updateLastMessage();
           })
           .catch((error) => {
@@ -202,12 +273,6 @@ const UserInbox = () => {
       (member) => member !== user._id
     );
 
-    socketId.emit("sendMessage", {
-      senderId: user._id,
-      receiverId,
-      images: e,
-    });
-
     try {
       await axios
         .post(`${server}/message/create-new-message`, formData, {
@@ -217,7 +282,16 @@ const UserInbox = () => {
         })
         .then((res) => {
           setImages();
-          setMessages([...messages, res.data.message]);
+          setMessages((previous) => [...previous, res.data.message]);
+          socketId.emit("sendMessage", {
+            senderId: user._id,
+            receiverId,
+            conversationId: currentChat._id,
+            messageId: res.data.message._id,
+            text: res.data.message.text,
+            images: res.data.message.images,
+            createdAt: res.data.message.createdAt,
+          });
           updateLastMessageForImage();
         });
     } catch (error) {
@@ -236,6 +310,10 @@ const UserInbox = () => {
   };
 
   useEffect(() => {
+    if (skipAutoScrollRef.current) {
+      skipAutoScrollRef.current = false;
+      return;
+    }
     scrollRef.current?.scrollIntoView({ beahaviour: "smooth" });
   }, [messages]);
 
@@ -277,6 +355,10 @@ const UserInbox = () => {
           userData={userData}
           activeStatus={activeStatus}
           scrollRef={scrollRef}
+          messagesContainerRef={messagesContainerRef}
+          hasMoreMessages={hasMoreMessages}
+          loadingOlderMessages={loadingOlderMessages}
+          loadOlderMessages={loadOlderMessages}
           handleImageUpload={handleImageUpload}
         />
       )}
@@ -370,6 +452,10 @@ const SellerInbox = ({
   userData,
   activeStatus,
   scrollRef,
+  messagesContainerRef,
+  hasMoreMessages,
+  loadingOlderMessages,
+  loadOlderMessages,
   handleImageUpload,
 }) => {
   return (
@@ -395,10 +481,24 @@ const SellerInbox = ({
       </div>
 
       {/* messages */}
-      <div className="px-3 h-[75vh] py-3 overflow-y-scroll">
+      <div
+        ref={messagesContainerRef}
+        className="px-3 h-[75vh] py-3 overflow-y-scroll"
+      >
+        {hasMoreMessages && (
+          <button
+            type="button"
+            onClick={loadOlderMessages}
+            disabled={loadingOlderMessages}
+            className="block mx-auto mb-3 text-sm text-blue-600 disabled:text-gray-400"
+          >
+            {loadingOlderMessages ? "Đang tải..." : "Tải tin nhắn cũ hơn"}
+          </button>
+        )}
         {messages &&
           messages.map((item, index) => (
             <div
+              key={item._id || index}
               className={`flex w-full my-2 ${
                 item.sender === sellerId ? "justify-end" : "justify-start"
               }`}

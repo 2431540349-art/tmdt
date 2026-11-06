@@ -71,6 +71,20 @@ Tất cả các màn hình đều có khả năng thích ứng
 Cảnh báo 
 
 Thông báo trong ứng dụng để thông báo cho người dùng về các thao tác thành công/thất bại.
+
+## Lưu trữ và tải lịch sử chat
+
+Tin nhắn được lưu thành từng document trong collection `messages`, có index theo `conversationId`, `createdAt` và `_id`. API chỉ tải 30 tin mới nhất mỗi lần; giao diện có thể tải thêm tin cũ theo cursor.
+
+Để chuyển dữ liệu chat cũ ở MongoDB local:
+
+1. Dừng backend để không có tin nhắn mới trong lúc chuyển đổi.
+2. Từ thư mục `backend`, chạy `node scripts/migrate-chat-messages.js` để xem dry-run.
+3. Nếu kết quả đúng, chạy `node scripts/migrate-chat-messages.js --apply`.
+4. Chạy lại backend phiên bản mới. Script chỉ cho phép MongoDB local; khi áp dụng, nó tạo bản sao các collection chat, chuyển dữ liệu vào `messages`, rồi gỡ collection `chat_messages` cũ nếu có.
+
+Endpoint `GET /api/v2/message/get-all-messages/:id` hỗ trợ `limit` (mặc định 30, tối đa 100) và cursor `beforeCreatedAt` + `beforeId`. Không chạy migration khi backend còn nhận ghi chat.
+
 Trang xác thực người bán 
 
 Đăng ký người bán 

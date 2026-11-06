@@ -8,18 +8,8 @@ const { upload } = require("../multer");
 const path = require("path");
 
 const router = express.Router();
-const MAX_MESSAGES_PER_BUCKET = 100;
-const MAX_WRITE_RETRIES = 5;
-
-const flattenBucket = (bucket) =>
-  bucket.messages.map((message) => ({
-    ...message.toObject(),
-    conversationId: String(bucket.conversationId),
-  }));
-
-const sameBucketMessages = (left, right) =>
-  left.length === right.length &&
-  left.every((message, index) => String(message._id) === String(right[index]._id));
+const DEFAULT_PAGE_SIZE = 30;
+const MAX_PAGE_SIZE = 100;
 
 router.post(
   "/create-new-message",
@@ -38,95 +28,25 @@ router.post(
       return next(new ErrorHandler("A message must contain text or an image", 400));
     }
 
-    const message = {
-      _id: new mongoose.Types.ObjectId(),
+    const conversation = await Conversation.findById(conversationId).select("members");
+    if (!conversation) {
+      return next(new ErrorHandler("Conversation not found", 404));
+    }
+    if (!conversation.members.some((member) => String(member) === String(sender))) {
+      return next(new ErrorHandler("Sender is not a member of this conversation", 403));
+    }
+
+    const message = await Messages.create({
+      conversationId: conversation._id,
       sender: new mongoose.Types.ObjectId(sender),
       text: String(text),
       ...(image ? { images: image } : {}),
-      createdAt: new Date(),
-    };
+    });
 
-    for (let attempt = 0; attempt < MAX_WRITE_RETRIES; attempt += 1) {
-      const conversation = await Conversation.findById(conversationId);
-      if (!conversation) {
-        return next(new ErrorHandler("Conversation not found", 404));
-      }
-
-      const isMember = conversation.members.some(
-        (member) => String(member) === String(message.sender)
-      );
-      if (!isMember) {
-        return next(new ErrorHandler("Sender is not a member of this conversation", 403));
-      }
-
-      if (conversation.messages.length < MAX_MESSAGES_PER_BUCKET) {
-        const result = await Conversation.updateOne(
-          {
-            _id: conversation._id,
-            __v: conversation.__v,
-            messages: { $size: conversation.messages.length },
-          },
-          {
-            $push: { messages: message },
-            $inc: { __v: 1 },
-          }
-        );
-        if (result.modifiedCount === 1) {
-          return res.status(201).json({
-            success: true,
-            message: { ...message, conversationId: String(conversation._id) },
-          });
-        }
-        continue;
-      }
-
-      const page = new Messages({
-        conversationId: conversation._id,
-        bucketNumber: conversation.nextBucketNumber,
-        messages: conversation.messages,
-      });
-      try {
-        await page.save();
-      } catch (error) {
-        if (error.code === 11000) {
-          const existingPage = await Messages.findOne({
-            conversationId: conversation._id,
-            bucketNumber: conversation.nextBucketNumber,
-          });
-          if (
-            !existingPage ||
-            !sameBucketMessages(existingPage.messages, conversation.messages)
-          ) {
-            continue;
-          }
-        } else {
-          throw error;
-        }
-      }
-
-      const result = await Conversation.updateOne(
-        {
-          _id: conversation._id,
-          __v: conversation.__v,
-          nextBucketNumber: conversation.nextBucketNumber,
-          "messages.99": { $exists: true },
-        },
-        {
-          $set: { messages: [message] },
-          $inc: { __v: 1, nextBucketNumber: 1 },
-        }
-      );
-      if (result.modifiedCount === 1) {
-        return res.status(201).json({
-          success: true,
-          message: { ...message, conversationId: String(conversation._id) },
-        });
-      }
-
-      await Messages.deleteOne({ _id: page._id });
-    }
-
-    return next(new ErrorHandler("Could not append message after concurrent updates; retry the request", 409));
+    return res.status(201).json({
+      success: true,
+      message: { ...message.toObject(), conversationId: String(conversation._id) },
+    });
   })
 );
 
@@ -137,22 +57,59 @@ router.get(
       return next(new ErrorHandler("Conversation ID must be a valid ObjectId", 400));
     }
 
-    const conversation = await Conversation.findById(req.params.id).select("messages");
+    const conversation = await Conversation.findById(req.params.id).select("_id");
     if (!conversation) {
       return next(new ErrorHandler("Conversation not found", 404));
     }
-    const buckets = await Messages.find({ conversationId: conversation._id }).sort({
-      bucketNumber: 1,
-    });
-    const messages = [
-      ...buckets.flatMap(flattenBucket),
-      ...conversation.messages.map((message) => ({
-        ...message.toObject(),
+
+    const requestedLimit = Number(req.query.limit || DEFAULT_PAGE_SIZE);
+    if (!Number.isInteger(requestedLimit) || requestedLimit < 1) {
+      return next(new ErrorHandler("Message page limit must be a positive integer", 400));
+    }
+    const limit = Math.min(requestedLimit, MAX_PAGE_SIZE);
+    const { beforeCreatedAt, beforeId } = req.query;
+    if (Boolean(beforeCreatedAt) !== Boolean(beforeId)) {
+      return next(new ErrorHandler("Both message cursor fields are required", 400));
+    }
+
+    const filter = { conversationId: conversation._id };
+    if (beforeCreatedAt || beforeId) {
+      const cursorDate = new Date(beforeCreatedAt);
+      if (
+        Number.isNaN(cursorDate.getTime()) ||
+        !mongoose.isValidObjectId(beforeId)
+      ) {
+        return next(new ErrorHandler("Message cursor is invalid", 400));
+      }
+      filter.$or = [
+        { createdAt: { $lt: cursorDate } },
+        { createdAt: cursorDate, _id: { $lt: beforeId } },
+      ];
+    }
+
+    const results = await Messages.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit + 1)
+      .lean();
+    const hasMore = results.length > limit;
+    const page = results.slice(0, limit);
+    const oldestMessage = page[page.length - 1];
+    const nextCursor = hasMore && oldestMessage
+      ? {
+          createdAt: oldestMessage.createdAt.toISOString(),
+          id: String(oldestMessage._id),
+        }
+      : null;
+
+    res.status(200).json({
+      success: true,
+      messages: page.reverse().map((message) => ({
+        ...message,
         conversationId: String(conversation._id),
       })),
-    ];
-
-    res.status(200).json({ success: true, messages });
+      hasMore,
+      nextCursor,
+    });
   })
 );
 

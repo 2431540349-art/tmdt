@@ -46,7 +46,6 @@ const ids = {
   },
   withdraw: ObjectId("650000000000000000000501"),
   conversation: ObjectId("650000000000000000000601"),
-  messageBucket: ObjectId("650000000000000000000602"),
 };
 
 const now = new Date();
@@ -409,47 +408,39 @@ const conversations = [
     members: [ids.users.minhAnh, ids.shops.dienMay],
     lastMessage: "Cảm ơn shop, mình đã nhận được hàng.",
     lastMessageId: ids.users.minhAnh,
-    messages: [
-      {
-        _id: ObjectId("650000000000000000000801"),
-        sender: ids.shops.dienMay,
-        text: "Shop đã gửi đơn hàng cho bạn.",
-        createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
-      },
-      {
-        _id: ObjectId("650000000000000000000802"),
-        sender: ids.users.minhAnh,
-        text: "Cảm ơn shop, mình đã nhận được hàng.",
-        createdAt: new Date(now.getTime() - 60 * 60 * 1000),
-      },
-    ],
-    nextBucketNumber: 2,
     createdAt: now,
     updatedAt: now,
   },
 ];
 
-const messageBuckets = [
+const chatMessages = [
   {
-    _id: ids.messageBucket,
+    _id: ObjectId("650000000000000000000801"),
     conversationId: ids.conversation,
-    bucketNumber: 1,
-    messages: [
-      {
-        _id: ObjectId("650000000000000000000803"),
-        sender: ids.users.minhAnh,
-        text: "Shop cho mình hỏi thời gian giao hàng dự kiến nhé.",
-        createdAt: new Date(now.getTime() - 4 * 60 * 60 * 1000),
-      },
-      {
-        _id: ObjectId("650000000000000000000804"),
-        sender: ids.shops.dienMay,
-        text: "Dạ đơn dự kiến được giao trong ngày mai ạ.",
-        createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
-      },
-    ],
-    createdAt: now,
-    updatedAt: now,
+    sender: ids.shops.dienMay,
+    text: "Shop đã gửi đơn hàng cho bạn.",
+    createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+  },
+  {
+    _id: ObjectId("650000000000000000000802"),
+    conversationId: ids.conversation,
+    sender: ids.users.minhAnh,
+    text: "Cảm ơn shop, mình đã nhận được hàng.",
+    createdAt: new Date(now.getTime() - 60 * 60 * 1000),
+  },
+  {
+    _id: ObjectId("650000000000000000000803"),
+    conversationId: ids.conversation,
+    sender: ids.users.minhAnh,
+    text: "Shop cho mình hỏi thời gian giao hàng dự kiến nhé.",
+    createdAt: new Date(now.getTime() - 4 * 60 * 60 * 1000),
+  },
+  {
+    _id: ObjectId("650000000000000000000804"),
+    conversationId: ids.conversation,
+    sender: ids.shops.dienMay,
+    text: "Dạ đơn dự kiến được giao trong ngày mai ạ.",
+    createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
   },
 ];
 
@@ -476,11 +467,8 @@ demo.orders.insertMany(orders);
 demo.coupouncodes.insertMany(coupouncodes);
 demo.withdraws.insertMany(withdraws);
 demo.conversations.insertMany(conversations);
-demo.messages.insertMany(messageBuckets);
-demo.messages.createIndex(
-  { conversationId: 1, bucketNumber: 1 },
-  { unique: true }
-);
+demo.messages.insertMany(chatMessages);
+demo.messages.createIndex({ conversationId: 1, createdAt: -1, _id: -1 });
 
 print("Demo data inserted into database: " + demo.getName());
 printjson({
@@ -494,5 +482,5 @@ printjson({
   couponCodes: demo.coupouncodes.countDocuments(),
   withdraws: demo.withdraws.countDocuments(),
   conversations: demo.conversations.countDocuments(),
-  archivedMessageBuckets: demo.messages.countDocuments(),
+  messages: demo.messages.countDocuments(),
 });

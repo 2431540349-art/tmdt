@@ -18,6 +18,7 @@ const COLLECTIONS_TO_BACKUP = [
   "withdraws",
   "conversations",
   "messages",
+  "chat_messages",
 ];
 
 function requireLocalDatabase(uri) {
@@ -75,12 +76,15 @@ async function backupDatabase(sourceDb, databaseName) {
   return backupName;
 }
 
-async function buildConversationBuckets(sourceDb) {
+async function buildConversationMessages(sourceDb) {
   const conversations = await sourceDb
     .collection("conversations")
     .find({})
     .toArray();
-  const storedMessages = await sourceDb.collection("messages").find({}).toArray();
+  const storedMessages = [
+    ...(await sourceDb.collection("messages").find({}).toArray()),
+    ...(await sourceDb.collection("chat_messages").find({}).toArray()),
+  ];
   const bucketedByConversation = new Map();
   const legacyByConversation = new Map();
 
@@ -110,7 +114,7 @@ async function buildConversationBuckets(sourceDb) {
     }
   }
 
-  const outputBuckets = [];
+  const outputMessages = [];
   const conversationUpdates = [];
   let totalMessages = 0;
 
@@ -133,19 +137,12 @@ async function buildConversationBuckets(sourceDb) {
     });
     totalMessages += messages.length;
 
-    const recentMessages = messages.slice(-100);
-    const archivedMessages = messages.slice(0, -100);
-    for (let index = 0; index < archivedMessages.length; index += 100) {
-      outputBuckets.push({
+    outputMessages.push(
+      ...messages.map((message) => ({
+        ...message,
         conversationId: conversation._id,
-        bucketNumber: outputBuckets.filter(
-          (bucket) => String(bucket.conversationId) === key
-        ).length + 1,
-        messages: archivedMessages.slice(index, index + 100),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    }
+      }))
+    );
 
     conversationUpdates.push({
       updateOne: {
@@ -159,19 +156,18 @@ async function buildConversationBuckets(sourceDb) {
               conversation.lastMessageId,
               "conversations.lastMessageId"
             ),
-            messages: recentMessages,
-            nextBucketNumber:
-              outputBuckets.filter(
-                (bucket) => String(bucket.conversationId) === key
-              ).length + 1,
           },
-          $unset: { bucketNumber: "" },
+          $unset: {
+            bucketNumber: "",
+            messages: "",
+            nextBucketNumber: "",
+          },
         },
       },
     });
   }
 
-  return { conversations, outputBuckets, conversationUpdates, totalMessages };
+  return { conversations, outputMessages, conversationUpdates, totalMessages };
 }
 
 async function migrate() {
@@ -193,7 +189,7 @@ async function migrate() {
       sourceDb.collection("orders").find({}).toArray(),
       sourceDb.collection("withdraws").find({}).toArray(),
     ]);
-  const buckets = await buildConversationBuckets(sourceDb);
+  const messages = await buildConversationMessages(sourceDb);
 
   for (const product of productDocuments) {
     toObjectId(product.shopId, "products.shopId", true);
@@ -255,9 +251,9 @@ async function migrate() {
         coupons: couponDocuments.length,
         orders: orderDocuments.length,
         withdraws: withdrawDocuments.length,
-        conversations: buckets.conversations.length,
-        messages: buckets.totalMessages,
-        messageArchiveBuckets: buckets.outputBuckets.length,
+        conversations: messages.conversations.length,
+        messages: messages.totalMessages,
+        messageDocuments: messages.outputMessages.length,
       },
       null,
       2
@@ -426,37 +422,80 @@ async function migrate() {
     }
   }
 
-  for (const conversation of buckets.conversationUpdates) {
+  const stageName = `_messages_migration_stage_${Date.now()}`;
+  const stagedMessages = sourceDb.collection(stageName);
+  for (let offset = 0; offset < messages.outputMessages.length; offset += 500) {
+    const batch = messages.outputMessages.slice(offset, offset + 500);
+    await stagedMessages.bulkWrite(
+      batch.map((message) => ({
+        updateOne: {
+          filter: { _id: message._id },
+          update: { $setOnInsert: message },
+          upsert: true,
+        },
+      })),
+      { ordered: false }
+    );
+    const verifiedCount = await stagedMessages.countDocuments({
+      _id: { $in: batch.map((message) => message._id) },
+    });
+    if (verifiedCount !== batch.length) {
+      throw new Error("Chat message import verification failed.");
+    }
+  }
+  await stagedMessages.createIndex({
+    conversationId: 1,
+    createdAt: -1,
+    _id: -1,
+  });
+
+  const legacyMessagesName = `_messages_legacy_${Date.now()}`;
+  const messagesExists = await sourceDb
+    .listCollections({ name: "messages" })
+    .hasNext();
+  if (messagesExists) {
+    await sourceDb.collection("messages").rename(legacyMessagesName);
+  }
+  try {
+    await stagedMessages.rename("messages");
+  } catch (error) {
+    const legacyExists = await sourceDb
+      .listCollections({ name: legacyMessagesName })
+      .hasNext();
+    const currentExists = await sourceDb
+      .listCollections({ name: "messages" })
+      .hasNext();
+    if (legacyExists && !currentExists) {
+      await sourceDb.collection(legacyMessagesName).rename("messages");
+    }
+    throw error;
+  }
+
+  for (const conversation of messages.conversationUpdates) {
     await sourceDb
       .collection("conversations")
       .updateOne(conversation.updateOne.filter, conversation.updateOne.update);
   }
-  await sourceDb.collection("messages").deleteMany({});
-  if (buckets.outputBuckets.length) {
-    await sourceDb.collection("messages").insertMany(buckets.outputBuckets);
-  }
-  await sourceDb.collection("messages").createIndex(
-    { conversationId: 1, bucketNumber: 1 },
-    { unique: true }
-  );
 
   const mergedEventIds = await products.countDocuments({
     _id: { $in: eventDocuments.map((event) => event._id) },
     type: "event",
     eventDetails: { $exists: true },
   });
-  const archivedMessageCount = (
-    await sourceDb.collection("messages").find({}).toArray()
-  ).reduce((count, bucket) => count + bucket.messages.length, 0);
-  const recentMessageCount = (
-    await sourceDb.collection("conversations").find({}).project({ messages: 1 }).toArray()
-  ).reduce((count, conversation) => count + (conversation.messages || []).length, 0);
-
   if (
     mergedEventIds !== eventDocuments.length ||
-    archivedMessageCount + recentMessageCount !== buckets.totalMessages
+    (await sourceDb.collection("conversations").countDocuments({
+      "messages.0": { $exists: true },
+    })) !== 0
   ) {
     throw new Error("Post-migration verification failed; events collection was retained.");
+  }
+
+  const chatMessagesExists = await sourceDb
+    .listCollections({ name: "chat_messages" })
+    .hasNext();
+  if (chatMessagesExists) {
+    await sourceDb.collection("chat_messages").drop();
   }
 
   const eventsCollectionExists = await sourceDb
@@ -471,7 +510,7 @@ async function migrate() {
         result: "success",
         productsAfterMerge: await products.countDocuments(),
         eventsCollectionRemoved: eventsCollectionExists,
-        migratedMessages: archivedMessageCount + recentMessageCount,
+        migratedMessages: messages.totalMessages,
         backupDatabase: backupName,
       },
       null,

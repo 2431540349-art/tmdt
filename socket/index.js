@@ -33,11 +33,22 @@ const getUser = (receiverId) => {
 };
 
 // Define a message object with a seen property
-const createMessage = ({ senderId, receiverId, text, images }) => ({
+const createMessage = ({
   senderId,
   receiverId,
+  conversationId,
+  messageId,
   text,
   images,
+  createdAt,
+}) => ({
+  messageId,
+  senderId,
+  receiverId,
+  conversationId,
+  text,
+  images,
+  createdAt,
   seen: false,
 });
 
@@ -54,21 +65,40 @@ io.on("connection", (socket) => {
   // send and get message
   const messages = {}; // Object to track messages sent to each user
 
-  socket.on("sendMessage", ({ senderId, receiverId, text, images }) => {
-    const message = createMessage({ senderId, receiverId, text, images });
+  socket.on(
+    "sendMessage",
+    ({
+      senderId,
+      receiverId,
+      conversationId,
+      messageId,
+      text,
+      images,
+      createdAt,
+    }) => {
+      const message = createMessage({
+        senderId,
+        receiverId,
+        conversationId,
+        messageId,
+        text,
+        images,
+        createdAt,
+      });
 
-    const user = getUser(receiverId);
+      const user = getUser(receiverId);
 
-    // Store the messages in the `messages` object
-    if (!messages[receiverId]) {
-      messages[receiverId] = [message];
-    } else {
-      messages[receiverId].push(message);
+      // Store the messages in the `messages` object
+      if (!messages[receiverId]) {
+        messages[receiverId] = [message];
+      } else {
+        messages[receiverId].push(message);
+      }
+
+      // send the message to the recevier
+      io.to(user?.socketId).emit("getMessage", message);
     }
-
-    // send the message to the recevier
-    io.to(user?.socketId).emit("getMessage", message);
-  });
+  );
 
   socket.on("messageSeen", ({ senderId, receiverId, messageId }) => {
     const user = getUser(senderId);
