@@ -1,8 +1,33 @@
 const mongoose = require("mongoose");
 
+const orderCartItemSchema = new mongoose.Schema(
+  {
+    _id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
+    shopId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Shop",
+      required: true,
+    },
+    categoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+    },
+  },
+  { strict: false }
+);
+
+const orderUserSnapshotSchema = new mongoose.Schema(
+  { _id: mongoose.Schema.Types.ObjectId },
+  { _id: false, strict: false }
+);
+
 const orderSchema = new mongoose.Schema({
   cart: {
-    type: Array,
+    type: [orderCartItemSchema],
     required: true,
   },
   shippingAddress: {
@@ -10,7 +35,7 @@ const orderSchema = new mongoose.Schema({
     required: true,
   },
   user: {
-    type: Object,
+    type: orderUserSnapshotSchema,
     required: true,
   },
   totalPrice: {

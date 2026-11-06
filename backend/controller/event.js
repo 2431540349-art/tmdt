@@ -2,185 +2,169 @@ const express = require("express");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const { upload } = require("../multer");
 const Shop = require("../model/shop");
-const Event = require("../model/event");
+const Product = require("../model/product");
+const Category = require("../model/category");
 const Order = require("../model/order");
 const ErrorHandler = require("../utils/ErrorHandler");
 const { isSeller, isAdmin, isAuthenticated } = require("../middleware/auth");
-const router = express.Router();
-const fs = require("fs");
 
-// create event
+const router = express.Router();
+
+const toEventResponse = (product) => {
+  const event = product.toObject ? product.toObject() : product;
+  return {
+    ...event,
+    start_Date: event.eventDetails?.start_Date,
+    Finish_Date: event.eventDetails?.Finish_Date,
+    status: event.eventDetails?.status || "Running",
+  };
+};
+
 router.post(
   "/create-event",
+  isSeller,
   upload.array("images"),
   catchAsyncErrors(async (req, res, next) => {
-    try {
-      const shopId = req.body.shopId;
-      const shop = await Shop.findById(shopId);
-      if (!shop) {
-        return next(new ErrorHandler("Shop Id is invalid!", 400));
-      } else {
-        const files = req.files;
-        const imageUrls = files.map((file) => `${file.filename}`);
-
-        const eventData = req.body;
-        eventData.images = imageUrls;
-        eventData.shop = shop;
-
-        const product = await Event.create(eventData);
-
-        res.status(201).json({
-          success: true,
-          product,
-        });
-      }
-    } catch (error) {
-      return next(new ErrorHandler(error, 400));
+    const shop = await Shop.findById(req.seller._id);
+    if (!shop) {
+      return next(new ErrorHandler("Shop Id is invalid!", 400));
     }
+
+    const { name, description, categoryId, category, start_Date, Finish_Date } =
+      req.body;
+    const startDate = new Date(start_Date);
+    const finishDate = new Date(Finish_Date);
+    if (
+      !name ||
+      !description ||
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(finishDate.getTime()) ||
+      finishDate <= startDate
+    ) {
+      return next(new ErrorHandler("Event name, description, and valid dates are required", 400));
+    }
+
+    let categoryDoc;
+    if (categoryId) {
+      categoryDoc = await Category.findOne({
+        _id: categoryId,
+        status: "Active",
+      });
+      if (!categoryDoc) {
+        return next(new ErrorHandler("Category is invalid or inactive", 400));
+      }
+    } else if (category) {
+      categoryDoc = await Category.findOne({ name: category, status: "Active" });
+    }
+    if (!categoryDoc && !category) {
+      return next(new ErrorHandler("Category is required", 400));
+    }
+
+    const images = (req.files || []).map((file) => file.filename);
+    const product = await Product.create({
+      ...req.body,
+      type: "event",
+      category: categoryDoc?.name || category,
+      categoryId: categoryDoc?._id,
+      eventDetails: {
+        start_Date: startDate,
+        Finish_Date: finishDate,
+        status: "Running",
+      },
+      images,
+      shopId: shop._id,
+      shop,
+    });
+
+    const event = toEventResponse(product);
+    res.status(201).json({ success: true, event, product });
   })
 );
 
-// get all events
-router.get("/get-all-events", async (req, res, next) => {
-  try {
-    const events = await Event.find();
-    res.status(201).json({
-      success: true,
-      events,
-    });
-  } catch (error) {
-    return next(new ErrorHandler(error, 400));
-  }
-});
+router.get(
+  "/get-all-events",
+  catchAsyncErrors(async (_req, res) => {
+    const products = await Product.find({
+      type: "event",
+      status: "Active",
+      "eventDetails.status": "Running",
+    }).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, events: products.map(toEventResponse) });
+  })
+);
 
-// get all events of a shop
 router.get(
   "/get-all-events/:id",
-  catchAsyncErrors(async (req, res, next) => {
-    try {
-      const events = await Event.find({ shopId: req.params.id });
-
-      res.status(201).json({
-        success: true,
-        events,
-      });
-    } catch (error) {
-      return next(new ErrorHandler(error, 400));
-    }
+  catchAsyncErrors(async (req, res) => {
+    const products = await Product.find({
+      type: "event",
+      shopId: req.params.id,
+    }).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, events: products.map(toEventResponse) });
   })
 );
 
-// delete event of a shop
 router.delete(
   "/delete-shop-event/:id",
   isSeller,
   catchAsyncErrors(async (req, res, next) => {
-    try {
-      const productId = req.params.id;
-
-      const eventData = await Event.findById(productId);
-
-      eventData.images.forEach((imageUrl) => {
-        const filename = imageUrl;
-        const filePath = `uploads/${filename}`;
-
-        fs.unlink(filePath, (err) => {
-          if (err) {
-            console.log(err);
-          }
-        });
-      });
-
-      const event = await Event.findByIdAndDelete(productId);
-
-      if (!event) {
-        return next(new ErrorHandler("Event not found with this id!", 500));
-      }
-
-      res.status(201).json({
-        success: true,
-        message: "Event Deleted successfully!",
-      });
-    } catch (error) {
-      return next(new ErrorHandler(error, 400));
+    const event = await Product.findOneAndDelete({
+      _id: req.params.id,
+      type: "event",
+      shopId: req.seller._id,
+    });
+    if (!event) {
+      return next(new ErrorHandler("Event not found with this id!", 404));
     }
+    res.status(200).json({ success: true, message: "Event Deleted successfully!" });
   })
 );
 
-// all events --- for admin
 router.get(
   "/admin-all-events",
   isAuthenticated,
   isAdmin("Admin"),
-  catchAsyncErrors(async (req, res, next) => {
-    try {
-      const events = await Event.find().sort({
-        createdAt: -1,
-      });
-      res.status(201).json({
-        success: true,
-        events,
-      });
-    } catch (error) {
-      return next(new ErrorHandler(error.message, 500));
-    }
+  catchAsyncErrors(async (_req, res) => {
+    const products = await Product.find({ type: "event" }).sort({
+      createdAt: -1,
+    });
+    res.status(200).json({ success: true, events: products.map(toEventResponse) });
   })
 );
 
-// review for a Event
 router.put(
   "/create-new-review-event",
   isAuthenticated,
   catchAsyncErrors(async (req, res, next) => {
-    try {
-      const { user, rating, comment, productId, orderId } = req.body;
-
-      const event = await Event.findById(productId);
-
-      const review = {
-        user,
-        rating,
-        comment,
-        productId,
-      };
-
-      const isReviewed = event.reviews.find(
-        (rev) => rev.user._id === req.user._id
-      );
-
-      if (isReviewed) {
-        event.reviews.forEach((rev) => {
-          if (rev.user._id === req.user._id) {
-            (rev.rating = rating), (rev.comment = comment), (rev.user = user);
-          }
-        });
-      } else {
-        event.reviews.push(review);
-      }
-
-      let avg = 0;
-
-      event.reviews.forEach((rev) => {
-        avg += rev.rating;
-      });
-
-      event.ratings = avg / event.reviews.length;
-
-      await event.save({ validateBeforeSave: false });
-
-      await Order.findByIdAndUpdate(
-        orderId,
-        { $set: { "cart.$[elem].isReviewed": true } },
-        { arrayFilters: [{ "elem._id": productId }], new: true }
-      );
-
-      res.status(200).json({
-        success: true,
-        message: "Reviwed succesfully!",
-      });
-    } catch (error) {
-      return next(new ErrorHandler(error, 400));
+    const { user, rating, comment, productId, orderId } = req.body;
+    const product = await Product.findOne({ _id: productId, type: "event" });
+    if (!product) {
+      return next(new ErrorHandler("Event product not found", 404));
     }
+
+    const existingReview = product.reviews.find(
+      (review) => String(review.user?._id) === String(req.user._id)
+    );
+    if (existingReview) {
+      existingReview.rating = rating;
+      existingReview.comment = comment;
+      existingReview.user = user;
+    } else {
+      product.reviews.push({ user, rating, comment, productId });
+    }
+
+    product.ratings =
+      product.reviews.reduce((sum, review) => sum + review.rating, 0) /
+      product.reviews.length;
+    await product.save({ validateBeforeSave: false });
+
+    await Order.findByIdAndUpdate(
+      orderId,
+      { $set: { "cart.$[item].isReviewed": true } },
+      { arrayFilters: [{ "item._id": productId }], new: true }
+    );
+
+    res.status(200).json({ success: true, message: "Reviewed successfully!" });
   })
 );
 

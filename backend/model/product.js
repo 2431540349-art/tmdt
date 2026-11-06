@@ -1,6 +1,38 @@
 const mongoose = require("mongoose");
 
+const eventDetailsSchema = new mongoose.Schema(
+  {
+    start_Date: {
+      type: Date,
+      required: function () {
+        return this.parent().type === "event";
+      },
+    },
+    Finish_Date: {
+      type: Date,
+      required: function () {
+        return this.parent().type === "event";
+      },
+    },
+    status: {
+      type: String,
+      default: "Running",
+    },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema({
+  type: {
+    type: String,
+    enum: ["normal", "event"],
+    default: "normal",
+    index: true,
+  },
+  eventDetails: {
+    type: eventDetailsSchema,
+    default: undefined,
+  },
   name: {
     type: String,
     required: [true, "Please enter your product name!"],
@@ -12,6 +44,10 @@ const productSchema = new mongoose.Schema({
   category: {
     type: String,
     required: [true, "Please enter your product category!"],
+  },
+  categoryId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Category",
   },
   tags: {
     type: String,
@@ -60,7 +96,8 @@ const productSchema = new mongoose.Schema({
         type: String,
       },
       productId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Product",
       },
       createdAt: {
         type: Date,
@@ -72,7 +109,8 @@ const productSchema = new mongoose.Schema({
     type: Number,
   },
   shopId: {
-    type: String,
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Shop",
     required: true,
   },
   shop: {

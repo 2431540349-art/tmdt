@@ -4,6 +4,8 @@ const Shop = require("../model/shop");
 const ErrorHandler = require("../utils/ErrorHandler");
 const { isSeller } = require("../middleware/auth");
 const CoupounCode = require("../model/coupounCode");
+const Product = require("../model/product");
+const mongoose = require("mongoose");
 const router = express.Router();
 
 // create coupoun code
@@ -20,7 +22,27 @@ router.post(
         return next(new ErrorHandler("Coupoun code already exists!", 400));
       }
 
-      const coupounCode = await CoupounCode.create(req.body);
+      const couponData = {
+        ...req.body,
+        shopId: req.seller._id,
+      };
+      if (couponData.selectedProduct) {
+        if (!mongoose.isValidObjectId(couponData.selectedProduct)) {
+          return next(new ErrorHandler("Selected product ID is invalid", 400));
+        }
+        const product = await Product.findOne({
+          _id: couponData.selectedProduct,
+          shopId: req.seller._id,
+        }).select("name");
+        if (!product) {
+          return next(new ErrorHandler("Selected product does not belong to this shop", 400));
+        }
+        couponData.selectedProductName = product.name;
+      } else {
+        delete couponData.selectedProduct;
+        couponData.selectedProductName = undefined;
+      }
+      const coupounCode = await CoupounCode.create(couponData);
 
       res.status(201).json({
         success: true,

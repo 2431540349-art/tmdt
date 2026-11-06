@@ -77,7 +77,7 @@ export const updateUserInformation =
 
 // update user address
 export const updatUserAddress =
-  (country, city, address1, address2, zipCode, addressType) =>
+  (address, addressType) =>
   async (dispatch) => {
     try {
       dispatch({
@@ -87,11 +87,7 @@ export const updatUserAddress =
       const { data } = await axios.put(
         `${server}/user/update-user-addresses`,
         {
-          country,
-          city,
-          address1,
-          address2,
-          zipCode,
+          address,
           addressType,
         },
         { withCredentials: true }

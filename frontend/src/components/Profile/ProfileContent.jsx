@@ -957,21 +957,20 @@ const ChangePassword = () => {
 // Address Book Sub-Component
 const Address = () => {
   const [open, setOpen] = useState(false);
-  const [address1, setAddress1] = useState("");
-  const [city, setCity] = useState("Việt Nam");
+  const [address, setAddress] = useState("");
   const [addressType, setAddressType] = useState("Nhà Riêng");
   const { user } = useSelector((state) => state.user);
   const dispatch = useDispatch();
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!address1.trim()) {
+    if (!address.trim()) {
       toast.error("Vui lòng nhập địa chỉ!");
       return;
     }
-    dispatch(updatUserAddress(city, address1, addressType));
+    dispatch(updatUserAddress(address, addressType));
     setOpen(false);
-    setAddress1("");
+    setAddress("");
     toast.success("Thêm địa chỉ thành công!");
   };
 
@@ -1008,7 +1007,7 @@ const Address = () => {
                 </div>
                 <p className="text-xs text-gray-600 flex items-center gap-1 mt-1">
                   <FiMapPin size={14} className="text-gray-400" />
-                  <span>{item.address1}, {item.city}</span>
+                  <span>{item.address || [item.address1, item.address2, item.city].filter(Boolean).join(", ")}</span>
                 </p>
               </div>
               <button
@@ -1041,19 +1040,8 @@ const Address = () => {
                   type="text"
                   required
                   placeholder="Số nhà, tên đường, phường/xã, quận/huyện"
-                  value={address1}
-                  onChange={(e) => setAddress1(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#ee4d2d]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Tỉnh / Thành phố</label>
-                <input
-                  type="text"
-                  required
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
                   className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#ee4d2d]"
                 />
               </div>

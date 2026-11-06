@@ -1,8 +1,18 @@
 const mongoose = require("mongoose");
 
+const sellerSnapshotSchema = new mongoose.Schema(
+  {
+    _id: mongoose.Schema.Types.ObjectId,
+    name: String,
+    email: String,
+    avatar: String,
+  },
+  { _id: false, strict: false }
+);
+
 const withdrawSchema = new mongoose.Schema({
   seller: {
-    type: Object,
+    type: sellerSnapshotSchema,
     required: true,
   },
   amount: {

@@ -14,7 +14,6 @@ const ShopSettings = () => {
     const [description, setDescription] = useState(seller && seller.description ? seller.description : "");
     const [address, setAddress] = useState(seller && seller.address);
     const [phoneNumber, setPhoneNumber] = useState(seller && seller.phoneNumber);
-    const [zipCode, setZipcode] = useState(seller && seller.zipCode);
 
 
     const dispatch = useDispatch();
@@ -49,7 +48,6 @@ const ShopSettings = () => {
         await axios.put(`${server}/shop/update-seller-info`, {
             name,
             address,
-            zipCode,
             phoneNumber,
             description,
         }, { withCredentials: true }).then((res) => {
@@ -144,20 +142,6 @@ const ShopSettings = () => {
                             placeholder={seller?.phoneNumber}
                             value={phoneNumber}
                             onChange={(e) => setPhoneNumber(e.target.value)}
-                            className={`${styles.input} !w-[95%] mb-4 800px:mb-0`}
-                            required
-                        />
-                    </div>
-
-                    <div className="w-[100%] flex items-center flex-col 800px:w-[50%] mt-5">
-                        <div className="w-full pl-[3%]">
-                            <label className="block pb-2">Mã bưu điện</label>
-                        </div>
-                        <input
-                            type="number"
-                            placeholder={seller?.zipCode}
-                            value={zipCode}
-                            onChange={(e) => setZipcode(e.target.value)}
                             className={`${styles.input} !w-[95%] mb-4 800px:mb-0`}
                             required
                         />

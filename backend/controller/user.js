@@ -326,24 +326,30 @@ router.put(
     try {
       const user = await User.findById(req.user.id);
 
+      const { address, addressType, _id } = req.body;
+      if (!address || !address.trim() || !addressType) {
+        return next(new ErrorHandler("Address and address type are required", 400));
+      }
       const sameTypeAddress = user.addresses.find(
-        (address) => address.addressType === req.body.addressType
+        (savedAddress) =>
+          savedAddress.addressType === addressType &&
+          String(savedAddress._id) !== String(_id || "")
       );
       if (sameTypeAddress) {
         return next(
-          new ErrorHandler(`${req.body.addressType} address already exists`)
+          new ErrorHandler(`${addressType} address already exists`, 409)
         );
       }
 
-      const existsAddress = user.addresses.find(
-        (address) => address._id === req.body._id
+      const existsAddress = user.addresses.find((savedAddress) =>
+        _id && String(savedAddress._id) === String(_id)
       );
 
       if (existsAddress) {
-        Object.assign(existsAddress, req.body);
+        existsAddress.address = address.trim();
+        existsAddress.addressType = addressType;
       } else {
-        // add the new address to the array
-        user.addresses.push(req.body);
+        user.addresses.push({ address: address.trim(), addressType });
       }
 
       await user.save();

@@ -3,6 +3,7 @@ const { isSeller, isAuthenticated, isAdmin } = require("../middleware/auth");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const router = express.Router();
 const Product = require("../model/product");
+const Category = require("../model/category");
 const Order = require("../model/order");
 const Shop = require("../model/shop");
 const { upload } = require("../multer");
@@ -23,7 +24,20 @@ router.post(
         const files = req.files || [];
         let imageUrls = files.map((file) => `${file.filename}`);
 
-        const productData = req.body;
+        const productData = { ...req.body, type: "normal" };
+        if (productData.categoryId) {
+          const category = await Category.findById(productData.categoryId);
+          if (!category || category.status !== "Active") {
+            return next(new ErrorHandler("Category is invalid or inactive", 400));
+          }
+          productData.category = category.name;
+        } else if (productData.category) {
+          const category = await Category.findOne({
+            name: productData.category,
+            status: "Active",
+          });
+          if (category) productData.categoryId = category._id;
+        }
         if (productData.images) {
           const bodyImgs = Array.isArray(productData.images)
             ? productData.images
@@ -56,7 +70,10 @@ router.get(
   "/get-all-products-shop/:id",
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await Product.find({ shopId: req.params.id });
+      const products = await Product.find({
+        shopId: req.params.id,
+        type: "normal",
+      });
 
       res.status(201).json({
         success: true,
@@ -75,7 +92,10 @@ router.put(
   catchAsyncErrors(async (req, res, next) => {
     try {
       const productId = req.params.id;
-      const product = await Product.findById(productId);
+      const product = await Product.findOne({
+        _id: productId,
+        type: "normal",
+      });
 
       if (!product) {
         return next(new ErrorHandler("Product not found with this id!", 404));
@@ -85,6 +105,7 @@ router.put(
         name,
         description,
         category,
+        categoryId,
         tags,
         originalPrice,
         discountPrice,
@@ -99,6 +120,25 @@ router.put(
       if (name) product.name = name;
       if (description) product.description = description;
       if (category) product.category = category;
+      if (category && categoryId === undefined) {
+        const selectedCategory = await Category.findOne({
+          name: category,
+          status: "Active",
+        });
+        product.categoryId = selectedCategory ? selectedCategory._id : null;
+      }
+      if (categoryId !== undefined) {
+        if (!categoryId) {
+          product.categoryId = undefined;
+        } else {
+          const selectedCategory = await Category.findById(categoryId);
+          if (!selectedCategory || selectedCategory.status !== "Active") {
+            return next(new ErrorHandler("Category is invalid or inactive", 400));
+          }
+          product.categoryId = selectedCategory._id;
+          product.category = selectedCategory.name;
+        }
+      }
       if (tags !== undefined) product.tags = tags;
       if (originalPrice !== undefined) product.originalPrice = originalPrice;
       if (discountPrice !== undefined) product.discountPrice = discountPrice;
@@ -134,8 +174,8 @@ router.put(
         return next(new ErrorHandler("Trạng thái không hợp lệ!", 400));
       }
 
-      const product = await Product.findByIdAndUpdate(
-        productId,
+      const product = await Product.findOneAndUpdate(
+        { _id: productId, type: "normal" },
         { status },
         { new: true }
       );
@@ -170,8 +210,8 @@ router.delete(
       const productId = req.params.id;
 
       // Soft delete by setting status to Disabled
-      const product = await Product.findByIdAndUpdate(
-        productId,
+      const product = await Product.findOneAndUpdate(
+        { _id: productId, type: "normal" },
         { status: "Disabled" },
         { new: true }
       );
@@ -195,7 +235,10 @@ router.get(
   "/get-all-products",
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await Product.find().sort({ createdAt: -1 });
+      const products = await Product.find({
+        type: "normal",
+        status: "Active",
+      }).sort({ createdAt: -1 });
 
       res.status(201).json({
         success: true,
@@ -215,7 +258,10 @@ router.put(
     try {
       const { user, rating, comment, productId, orderId } = req.body;
 
-      const product = await Product.findById(productId);
+      const product = await Product.findOne({ _id: productId, type: "normal" });
+      if (!product) {
+        return next(new ErrorHandler("Product not found!", 404));
+      }
 
       const review = {
         user,
@@ -271,7 +317,7 @@ router.get(
   isAdmin("Admin"),
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await Product.find().sort({
+      const products = await Product.find({ type: "normal" }).sort({
         createdAt: -1,
       });
       res.status(201).json({

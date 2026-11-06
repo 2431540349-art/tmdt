@@ -219,7 +219,7 @@ const UserOrderDetails = () => {
                 (+84) {data?.user?.phoneNumber || data?.shippingAddress?.phone || "Chưa có SĐT"}
               </div>
               <div className="text-sm text-gray-700 leading-relaxed">
-                {data?.shippingAddress?.address1} {data?.shippingAddress?.address2 && `, ${data?.shippingAddress?.address2}`}
+                {data?.shippingAddress?.address || [data?.shippingAddress?.address1, data?.shippingAddress?.address2, data?.shippingAddress?.city, data?.shippingAddress?.country].filter(Boolean).join(", ")}
                 <br />
                 {data?.shippingAddress?.city}, {data?.shippingAddress?.country}
               </div>

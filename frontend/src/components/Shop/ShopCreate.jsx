@@ -15,7 +15,6 @@ const ShopCreate = () => {
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [address, setAddress] = useState("");
-  const [zipCode, setZipCode] = useState("");
   const [avatar, setAvatar] = useState(null);
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
@@ -34,7 +33,6 @@ const ShopCreate = () => {
     newForm.append("name", name);
     newForm.append("email", email);
     newForm.append("password", password);
-    newForm.append("zipCode", zipCode);
     newForm.append("address", address);
     newForm.append("phoneNumber", phoneNumber);
 
@@ -46,7 +44,6 @@ const ShopCreate = () => {
         setEmail("");
         setPassword("");
         setAvatar(null);
-        setZipCode("");
         setAddress("");
         setPhoneNumber("");
 
@@ -168,9 +165,8 @@ const ShopCreate = () => {
                   </div>
                 </div>
 
-                {/* Address & Zipcode (2-col on desktop) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-2">
+                {/* Shop address */}
+                <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1">
                       Địa chỉ lấy hàng *
                     </label>
@@ -183,21 +179,6 @@ const ShopCreate = () => {
                       onChange={(e) => setAddress(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-sm text-sm placeholder-gray-400 focus:outline-none focus:border-gray-500 focus:ring-1 focus:ring-gray-400 transition"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Mã bưu điện *
-                    </label>
-                    <input
-                      type="number"
-                      name="zipcode"
-                      required
-                      placeholder="700000"
-                      value={zipCode}
-                      onChange={(e) => setZipCode(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-sm text-sm placeholder-gray-400 focus:outline-none focus:border-gray-500 focus:ring-1 focus:ring-gray-400 transition"
-                    />
-                  </div>
                 </div>
 
                 {/* Password */}

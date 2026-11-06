@@ -212,10 +212,9 @@ const OrderDetails = () => {
                   SĐT: {data?.shippingAddress?.phoneNumber || data?.user?.phoneNumber || "Chưa nhập"}
                 </p>
                 <p className="text-gray-600 leading-relaxed mt-1">
-                  Địa chỉ: <strong>{data?.shippingAddress?.address1} {data?.shippingAddress?.address2}</strong>
+                  Địa chỉ: <strong>{data?.shippingAddress?.address || [data?.shippingAddress?.address1, data?.shippingAddress?.address2, data?.shippingAddress?.city, data?.shippingAddress?.country].filter(Boolean).join(", ")}</strong>
                 </p>
                 <p className="text-gray-500">
-                  {data?.shippingAddress?.city}, {data?.shippingAddress?.country || "Việt Nam"}
                 </p>
               </div>
 

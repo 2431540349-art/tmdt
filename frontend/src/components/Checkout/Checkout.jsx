@@ -30,8 +30,6 @@ const Checkout = () => {
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [address1, setAddress1] = useState("");
-  const [city, setCity] = useState("");
-  const [country, setCountry] = useState("VN");
   const [openAddressModal, setOpenAddressModal] = useState(false);
 
   const [couponCode, setCouponCode] = useState("");
@@ -48,8 +46,10 @@ const Checkout = () => {
       setRecipientPhone(user.phoneNumber ? String(user.phoneNumber) : "");
       if (user.addresses && user.addresses.length > 0) {
         const primary = user.addresses[0];
-        setAddress1(primary.address1 ? String(primary.address1) : "");
-        setCity(primary.city ? String(primary.city) : "");
+        setAddress1(
+          primary.address ||
+          [primary.address1, primary.address2, primary.city].filter(Boolean).join(", ")
+        );
       }
     }
   }, [user]);
@@ -159,10 +159,7 @@ const Checkout = () => {
     const shippingAddress = {
       name: rName,
       phoneNumber: rPhone,
-      address1: rAddr,
-      address2: "",
-      city: city || "Việt Nam",
-      country: country || "VN",
+      address: rAddr,
     };
 
     const orderData = {
@@ -242,7 +239,7 @@ const Checkout = () => {
                   <span>{recipientPhone || "Chưa nhập SĐT"}</span>
                 </div>
                 <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
-                  {address1 ? `${address1}${city ? `, ${city}` : ""}` : "Bấm để cập nhật địa chỉ giao hàng..."}
+                  {address1 || "Bấm để cập nhật địa chỉ giao hàng..."}
                 </p>
               </div>
             </div>
@@ -694,19 +691,6 @@ const Checkout = () => {
                   placeholder="VD: Số 55, Đất Thánh..."
                   value={address1}
                   onChange={(e) => setAddress1(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded text-xs text-gray-800 outline-none focus:border-[#ee4d2d]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Tỉnh / Thành phố
-                </label>
-                <input
-                  type="text"
-                  placeholder="VD: Đà Nẵng, Hà Nội..."
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded text-xs text-gray-800 outline-none focus:border-[#ee4d2d]"
                 />
               </div>

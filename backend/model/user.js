@@ -31,20 +31,9 @@ const userSchema = new mongoose.Schema({
   },
   addresses: [
     {
-      country: {
+      address: {
         type: String,
-      },
-      city: {
-        type: String,
-      },
-      address1: {
-        type: String,
-      },
-      address2: {
-        type: String,
-      },
-      zipCode: {
-        type: Number,
+        required: true,
       },
       addressType: {
         type: String,

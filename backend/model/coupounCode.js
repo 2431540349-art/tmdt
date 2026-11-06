@@ -17,10 +17,15 @@ const coupounCodeSchema = new mongoose.Schema({
     type: Number,
   },
   shopId: {
-    type: String,
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Shop",
     required: true,
   },
   selectedProduct: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Product",
+  },
+  selectedProductName: {
     type: String,
   },
   createdAt: {

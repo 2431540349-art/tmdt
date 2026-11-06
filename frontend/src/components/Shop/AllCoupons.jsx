@@ -15,7 +15,7 @@ const AllCoupons = () => {
     const [coupouns, setCoupouns] = useState([]);
     const [minAmount, setMinAmout] = useState(null);
     const [maxAmount, setMaxAmount] = useState(null);
-    const [selectedProducts, setSelectedProducts] = useState(null);
+    const [selectedProduct, setSelectedProduct] = useState("");
     const [value, setValue] = useState(null);
     const { seller } = useSelector((state) => state.seller);
     const { products } = useSelector((state) => state.products);
@@ -56,7 +56,7 @@ const AllCoupons = () => {
                     name,
                     minAmount,
                     maxAmount,
-                    selectedProducts,
+                    selectedProduct,
                     value,
                     shopId: seller._id,
                 },
@@ -145,7 +145,7 @@ const AllCoupons = () => {
                 price: item.value + " %",
                 minAmount: formatVND(item.minAmount),
                 maxAmount: formatVND(item.maxAmount),
-                selectedProducts: item.selectedProducts || "Tất cả sản phẩm",
+                selectedProducts: item.selectedProductName || "Tất cả sản phẩm",
             });
         });
 
@@ -260,13 +260,13 @@ const AllCoupons = () => {
                                         </label>
                                         <select
                                             className="w-full px-3 py-2 border border-gray-300 rounded text-xs outline-none focus:border-[#ee4d2d] bg-white"
-                                            value={selectedProducts || ""}
-                                            onChange={(e) => setSelectedProducts(e.target.value)}
+                                            value={selectedProduct}
+                                            onChange={(e) => setSelectedProduct(e.target.value)}
                                         >
                                             <option value="">Tất cả sản phẩm trong shop</option>
                                             {products &&
                                                 products.map((i) => (
-                                                    <option value={i.name} key={i._id || i.name}>
+                                                    <option value={i._id} key={i._id || i.name}>
                                                         {i.name}
                                                     </option>
                                                 ))}
