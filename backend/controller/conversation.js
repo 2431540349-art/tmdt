@@ -19,7 +19,12 @@ router.post(
       return next(new ErrorHandler("A group title and valid member IDs are required", 400));
     }
 
-    const existingConversation = await Conversation.findOne({ groupTitle });
+    const existingConversation = await Conversation.findOne({
+      $or: [
+        { groupTitle },
+        { members: { $all: [userId, sellerId] } },
+      ],
+    });
     if (existingConversation) {
       return res.status(200).json({
         success: true,

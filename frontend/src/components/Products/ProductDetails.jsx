@@ -3,8 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import styles from "../../styles/styles";
 import {
   AiFillHeart,
+  AiFillStar,
   AiOutlineHeart,
   AiOutlineMessage,
+  AiOutlineShop,
   AiOutlineShoppingCart,
   AiOutlineShareAlt,
   AiOutlineThunderbolt,
@@ -41,12 +43,13 @@ const ProductDetails = ({ data }) => {
   const [count, setCount] = useState(1);
   const [click, setClick] = useState(false);
   const [select, setSelect] = useState(0);
-  const [activeTab, setActiveTab] = useState(1); // 1: Thông số & Mô tả, 2: Đánh giá, 3: Người bán
   const [servicePackage, setServicePackage] = useState(1); // 1: Gói 1, 2: Gói 2
   const [selectedGift, setSelectedGift] = useState(0); // 0, 1, 2
+  const [shopData, setShopData] = useState(data?.shop || null);
   const [openAccordions, setOpenAccordions] = useState({
     overview: true,
     display: true,
+    seller: true,
     audio: false,
     connectivity: false,
     shipping: false,
@@ -66,14 +69,46 @@ const ProductDetails = ({ data }) => {
     return `${backend_url}${img}`;
   };
 
+  const getAvatarUrl = (avatar) => {
+    if (!avatar) return "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+    if (typeof avatar === "string") {
+      if (
+        avatar.startsWith("http://") ||
+        avatar.startsWith("https://") ||
+        avatar.startsWith("data:")
+      ) {
+        return avatar;
+      }
+      return `${backend_url}${avatar}`;
+    }
+    return "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+  };
+
   useEffect(() => {
-    dispatch(getAllProductsShop(data && data?.shop._id));
+    const shopId = data?.shop?._id || data?.shopId;
+    if (shopId) {
+      dispatch(getAllProductsShop(shopId));
+      axios
+        .get(`${server}/shop/get-shop-info/${shopId}`)
+        .then((res) => {
+          if (res.data?.shop) {
+            setShopData(res.data.shop);
+          }
+        })
+        .catch(() => {});
+    }
     if (wishlist && wishlist.find((i) => i._id === data?._id)) {
       setClick(true);
     } else {
       setClick(false);
     }
-  }, [data, wishlist]);
+  }, [data, wishlist, dispatch]);
+
+  useEffect(() => {
+    if (data?.shop) {
+      setShopData(data.shop);
+    }
+  }, [data]);
 
   const toggleAccordion = (key) => {
     setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -131,13 +166,13 @@ const ProductDetails = ({ data }) => {
 
   const totalReviewsLength =
     products &&
-    products.reduce((acc, product) => acc + product.reviews.length, 0);
+    products.reduce((acc, product) => acc + (product.reviews ? product.reviews.length : 0), 0);
 
   const totalRatings =
     products &&
     products.reduce(
       (acc, product) =>
-        acc + product.reviews.reduce((sum, review) => sum + review.rating, 0),
+        acc + (product.reviews ? product.reviews.reduce((sum, review) => sum + review.rating, 0) : 0),
       0
     );
 
@@ -146,15 +181,27 @@ const ProductDetails = ({ data }) => {
 
   const handleMessageSubmit = async () => {
     if (isAuthenticated) {
-      const groupTitle = data._id + user._id;
+      const sellerId = shopData?._id || data?.shop?._id || data?.shopId;
+      if (!sellerId) {
+        toast.error("Không tìm thấy thông tin người bán!");
+        return;
+      }
+      if (user?._id === sellerId) {
+        toast.error("Bạn không thể nhắn tin cho chính mình!");
+        return;
+      }
+      const groupTitle = `${data._id}_${user._id}`;
       const userId = user._id;
-      const sellerId = data.shop._id;
       await axios
-        .post(`${server}/conversation/create-new-conversation`, {
-          groupTitle,
-          userId,
-          sellerId,
-        })
+        .post(
+          `${server}/conversation/create-new-conversation`,
+          {
+            groupTitle,
+            userId,
+            sellerId,
+          },
+          { withCredentials: true }
+        )
         .then((res) => {
           navigate(`/inbox?${res.data.conversation._id}`);
         })
@@ -254,6 +301,14 @@ const ProductDetails = ({ data }) => {
                 )}
                 <span>{click ? "Đã thích" : "Yêu thích"}</span>
               </button>
+              <button
+                onClick={handleMessageSubmit}
+                className="flex items-center gap-1.5 text-xs text-[#ee4d2d] hover:bg-orange-100 bg-orange-50 px-3.5 py-1.5 rounded-full border border-orange-200 cursor-pointer transition-colors font-bold shadow-xs"
+                title="Nhắn tin với người bán sản phẩm này"
+              >
+                <AiOutlineMessage size={16} />
+                <span>Chat Người Bán</span>
+              </button>
             </div>
           </div>
 
@@ -271,6 +326,16 @@ const ProductDetails = ({ data }) => {
             <div className="h-3 w-[1px] bg-gray-300"></div>
             <div>
               <span className="font-semibold text-gray-800">{data?.sold_out || 128}</span> Đã bán
+            </div>
+            <div className="h-3 w-[1px] bg-gray-300"></div>
+            <div>
+              Bán bởi:{" "}
+              <Link
+                to={`/shop/preview/${shopData?._id || data?.shop?._id || data?.shopId}`}
+                className="font-bold text-[#ee4d2d] hover:underline"
+              >
+                {shopData?.name || data?.shop?.name || "Người bán"}
+              </Link>
             </div>
             <div className="h-3 w-[1px] bg-gray-300"></div>
             <span className="bg-orange-50 text-[#ee4d2d] font-semibold px-2.5 py-0.5 rounded-md border border-[#ee4d2d]/20">
@@ -371,6 +436,111 @@ const ProductDetails = ({ data }) => {
               </div>
             </div>
 
+            {/* Shopee-style Shop Profile Card */}
+            <div className="bg-white p-5 rounded-xl shadow-xs border border-gray-100">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                {/* Left: Shop Avatar, Name, Online status, Action Buttons */}
+                <div className="flex items-center gap-4 min-w-[280px]">
+                  <Link
+                    to={`/shop/preview/${shopData?._id || data?.shop?._id || data?.shopId}`}
+                    className="relative group shrink-0"
+                    title="Xem trang người bán"
+                  >
+                    <img
+                      src={getAvatarUrl(shopData?.avatar || data?.shop?.avatar)}
+                      alt={shopData?.name || data?.shop?.name}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-orange-100 shadow-sm group-hover:scale-105 transition-transform"
+                      onError={(e) => {
+                        e.target.src = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+                      }}
+                    />
+                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#ee4d2d] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                      Yêu Thích+
+                    </span>
+                  </Link>
+
+                  <div className="flex flex-col">
+                    <Link
+                      to={`/shop/preview/${shopData?._id || data?.shop?._id || data?.shopId}`}
+                      className="font-bold text-base sm:text-lg text-gray-900 hover:text-[#ee4d2d] transition-colors line-clamp-1"
+                    >
+                      {shopData?.name || data?.shop?.name || "Cửa Hàng Shopee"}
+                    </Link>
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5 mb-2.5">
+                      <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                      <span className="text-green-600 font-semibold">Đang hoạt động</span>
+                      <span>•</span>
+                      <span>Phản hồi trong vài phút</span>
+                    </div>
+
+                    {/* Buttons: Chat & View Shop */}
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={handleMessageSubmit}
+                        className="px-3.5 py-1.5 bg-[#ee4d2d] hover:bg-[#d73211] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer transform hover:-translate-y-0.5"
+                        title="Chat ngay với người bán"
+                      >
+                        <AiOutlineMessage size={16} />
+                        <span>Chat Ngay</span>
+                      </button>
+
+                      <Link
+                        to={`/shop/preview/${shopData?._id || data?.shop?._id || data?.shopId}`}
+                        className="px-3.5 py-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs"
+                      >
+                        <AiOutlineShop size={16} />
+                        <span>Xem Shop</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Shop Statistics Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs flex-1 border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6">
+                  <div className="space-y-0.5">
+                    <span className="text-gray-500 text-[11px] block">Đánh Giá Shop</span>
+                    <span className="font-bold text-sm text-[#ee4d2d] flex items-center gap-1">
+                      {averageRating || 4.9} <AiFillStar className="text-yellow-400" size={14} />
+                      <span className="text-gray-400 font-normal text-xs">({totalReviewsLength || 100}+)</span>
+                    </span>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <span className="text-gray-500 text-[11px] block">Sản Phẩm</span>
+                    <span className="font-bold text-sm text-gray-800">
+                      {products ? products.length : 12} sản phẩm
+                    </span>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <span className="text-gray-500 text-[11px] block">Tỉ Lệ Phản Hồi</span>
+                    <span className="font-bold text-sm text-[#ee4d2d]">99% (Rất nhanh)</span>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <span className="text-gray-500 text-[11px] block">Thời Gian Phản Hồi</span>
+                    <span className="font-bold text-sm text-gray-800">Trong vài phút</span>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <span className="text-gray-500 text-[11px] block">Tham Gia</span>
+                    <span className="font-bold text-sm text-gray-800">
+                      {shopData?.createdAt
+                        ? `${Math.max(1, Math.floor((new Date() - new Date(shopData.createdAt)) / (1000 * 60 * 60 * 24 * 30)))} tháng trước`
+                        : "12 tháng trước"}
+                    </span>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <span className="text-gray-500 text-[11px] block">Khu Vực</span>
+                    <span className="font-bold text-sm text-gray-800 truncate block" title={shopData?.address || "Toàn quốc"}>
+                      {shopData?.address || "TP. Hồ Chí Minh"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Highlights Section */}
             <div className="bg-white p-5 rounded-xl shadow-xs border border-gray-100">
               <h3 className="font-bold text-gray-800 text-sm mb-3">Đặc điểm nổi bật sản phẩm</h3>
@@ -465,6 +635,70 @@ const ProductDetails = ({ data }) => {
                         <p><strong>Kết nối không dây:</strong> Wi-Fi 5GHz, Bluetooth 5.2</p>
                         <p><strong>Cổng kết nối:</strong> HDMI x4, USB x2, LAN, Optical Audio</p>
                         <p><strong>Tính năng thông minh:</strong> Điều khiển giọng nói Tiếng Việt, Trình duyệt web, Chiếu màn hình điện thoại</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Accordion 4: Thông tin người bán & Chính sách */}
+                <div>
+                  <button
+                    onClick={() => toggleAccordion("seller")}
+                    className="w-full p-4 flex items-center justify-between font-bold text-gray-800 hover:bg-gray-50 transition-colors"
+                  >
+                    <span>4. Thông tin nhà bán hàng & Cam kết dịch vụ</span>
+                    {openAccordions.seller ? <IoIosArrowDown /> : <IoIosArrowForward />}
+                  </button>
+
+                  {openAccordions.seller && (
+                    <div className="p-4 pt-0">
+                      <div className="border border-gray-200 rounded-lg p-4 bg-gray-50 space-y-3">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={getAvatarUrl(shopData?.avatar || data?.shop?.avatar)}
+                              alt=""
+                              className="w-12 h-12 rounded-full object-cover border border-gray-200"
+                              onError={(e) => {
+                                e.target.src = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+                              }}
+                            />
+                            <div>
+                              <Link
+                                to={`/shop/preview/${shopData?._id || data?.shop?._id || data?.shopId}`}
+                                className="font-bold text-sm text-gray-900 hover:text-[#ee4d2d] transition-colors"
+                              >
+                                {shopData?.name || data?.shop?.name || "Cửa Hàng Shopee"}
+                              </Link>
+                              <p className="text-gray-500 text-[11px] mt-0.5">
+                                ⭐ Đánh giá: {averageRating || 4.9}/5.0 • {products ? products.length : 0} sản phẩm
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={handleMessageSubmit}
+                              className="px-3 py-1.5 bg-[#ee4d2d] text-white rounded-lg text-xs font-bold hover:bg-[#d73211] transition-colors flex items-center gap-1 cursor-pointer shadow-xs"
+                            >
+                              <AiOutlineMessage size={14} />
+                              <span>Chat Với Shop</span>
+                            </button>
+                            <Link
+                              to={`/shop/preview/${shopData?._id || data?.shop?._id || data?.shopId}`}
+                              className="px-3 py-1.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-100 transition-colors flex items-center gap-1"
+                            >
+                              <AiOutlineShop size={14} />
+                              <span>Xem Trang Shop</span>
+                            </Link>
+                          </div>
+                        </div>
+
+                        {shopData?.description && (
+                          <p className="text-xs text-gray-600 border-t border-gray-200 pt-2 leading-relaxed">
+                            {shopData.description}
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -715,6 +949,42 @@ const ProductDetails = ({ data }) => {
                     className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer"
                   >
                     <span>TRẢ GÓP 0% (Duyệt hồ sơ nhanh)</span>
+                  </button>
+                </div>
+
+                {/* Quick Seller Info & Chat Widget in Sidebar */}
+                <div className="p-3 bg-gradient-to-r from-orange-50 to-amber-50/50 rounded-xl border border-orange-200 flex items-center justify-between gap-3 shadow-xs">
+                  <Link
+                    to={`/shop/preview/${shopData?._id || data?.shop?._id || data?.shopId}`}
+                    className="flex items-center gap-2.5 min-w-0 group flex-1"
+                    title="Xem trang người bán"
+                  >
+                    <img
+                      src={getAvatarUrl(shopData?.avatar || data?.shop?.avatar)}
+                      alt=""
+                      className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-xs group-hover:scale-105 transition-transform shrink-0"
+                      onError={(e) => {
+                        e.target.src = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-gray-900 truncate group-hover:text-[#ee4d2d] transition-colors">
+                        {shopData?.name || data?.shop?.name || "Người bán chính hãng"}
+                      </p>
+                      <p className="text-[11px] text-green-600 flex items-center gap-1 font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse"></span>
+                        <span>Online • Đang hoạt động</span>
+                      </p>
+                    </div>
+                  </Link>
+
+                  <button
+                    onClick={handleMessageSubmit}
+                    className="px-3 py-1.5 bg-[#ee4d2d] hover:bg-[#d73211] text-white rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 transition-colors cursor-pointer shadow-xs"
+                    title="Nhắn tin trò chuyện với người bán"
+                  >
+                    <AiOutlineMessage size={15} />
+                    <span>Chat</span>
                   </button>
                 </div>
 

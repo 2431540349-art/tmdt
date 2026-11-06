@@ -3,29 +3,85 @@ import {
     AiFillHeart,
     AiOutlineHeart,
     AiOutlineMessage,
+    AiOutlineShop,
     AiOutlineShoppingCart,
 } from "../../../Assests/phosphorIcons";
 import { RxCross1 } from "../../../Assests/phosphorIcons";
-import { Link } from "react-router-dom";
-import { backend_url } from "../../../server";
+import { Link, useNavigate } from "react-router-dom";
+import { backend_url, getErrorMessage, server } from "../../../server";
 import styles from "../../../styles/styles";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify"
 import { addTocart } from "../../../redux/actions/cart"
 import { addToWishlist, removeFromWishlist } from '../../../redux/actions/wishlist';
+import axios from "axios";
 
 
 const ProductDetailsCard = ({ setOpen, data }) => {
     const { cart } = useSelector((state) => state.cart);
     const { wishlist } = useSelector((state) => state.wishlist);
+    const { user, isAuthenticated } = useSelector((state) => state.user);
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const [count, setCount] = useState(1)
     const [click, setClick] = useState(false)
     const [select, setSelect] = useState(false)
 
-    const handleMessageSubmit = () => {
+    const getAvatarUrl = (avatar) => {
+        if (!avatar) return "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+        if (typeof avatar === "string") {
+            if (avatar.startsWith("http://") || avatar.startsWith("https://") || avatar.startsWith("data:")) {
+                return avatar;
+            }
+            return `${backend_url}${avatar}`;
+        }
+        return "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+    };
 
-    }
+    const getImageUrl = (img) => {
+        if (!img) return "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+        if (typeof img === "string") {
+            if (img.startsWith("http://") || img.startsWith("https://") || img.startsWith("data:")) {
+                return img;
+            }
+            return `${backend_url}${img}`;
+        }
+        return "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+    };
+
+    const handleMessageSubmit = async () => {
+        if (isAuthenticated) {
+            const sellerId = data?.shop?._id || data?.shopId;
+            if (!sellerId) {
+                toast.error("Không tìm thấy thông tin người bán!");
+                return;
+            }
+            if (user?._id === sellerId) {
+                toast.error("Bạn không thể nhắn tin cho chính mình!");
+                return;
+            }
+            const groupTitle = `${data._id}_${user._id}`;
+            const userId = user._id;
+            await axios
+                .post(
+                    `${server}/conversation/create-new-conversation`,
+                    {
+                        groupTitle,
+                        userId,
+                        sellerId,
+                    },
+                    { withCredentials: true }
+                )
+                .then((res) => {
+                    navigate(`/inbox?${res.data.conversation._id}`);
+                })
+                .catch((error) => {
+                    toast.error(getErrorMessage(error));
+                });
+        } else {
+            toast.error("Vui lòng đăng nhập để nhắn tin với người bán");
+        }
+    };
 
     const decrementCount = () => {
         if (count > 1) {
@@ -90,34 +146,72 @@ const ProductDetailsCard = ({ setOpen, data }) => {
 
                                 <div className="block w-full 800px:flex">
                                     <div className='w-full 800px:w-[50%]'>
-                                        <img src={`${backend_url}${data.images && data.images[0]}`} alt="img" />
-                                        <div className='flex' >
-                                            <Link to={`/shop/preview/${data.shop._id}`} className="flex">
+                                        <div className="w-full h-[260px] 800px:h-[300px] flex items-center justify-center bg-gray-50 rounded-lg p-2 overflow-hidden border border-gray-100">
+                                            <img
+                                                src={getImageUrl(data.images && data.images[0])}
+                                                alt={data.name}
+                                                className="max-h-full max-w-full object-contain"
+                                                onError={(e) => {
+                                                    e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                                                }}
+                                            />
+                                        </div>
 
-                                                <img
-                                                    src={`${backend_url}${data?.shop?.avatar}`}
-                                                    alt=""
-                                                    className='w-[50px] h-[50px] rounded-full mr-2'
-                                                />
-                                                <div>
-                                                    <h3 className={`${styles.shop_name}`}>
-                                                        {data.shop.name}
-                                                    </h3>
-                                                    <h5 className="pb-3 text-[15px]">
-                                                        (4.5) Ratings
-                                                    </h5>
-                                                </div>
-                                            </Link>
+                                        {/* Shop Info Card */}
+                                        <div className='p-3 bg-gray-50 rounded-xl border border-gray-200 mt-4'>
+                                            <div className="flex items-center justify-between">
+                                                <Link
+                                                    to={`/shop/preview/${data?.shop?._id || data?.shopId}`}
+                                                    className="flex items-center gap-2.5 group flex-1 min-w-0"
+                                                    title="Xem trang người bán"
+                                                >
+                                                    <img
+                                                        src={getAvatarUrl(data?.shop?.avatar)}
+                                                        alt={data?.shop?.name}
+                                                        className='w-[46px] h-[46px] rounded-full object-cover border-2 border-white shadow-xs group-hover:scale-105 transition-transform shrink-0'
+                                                        onError={(e) => {
+                                                            e.target.src = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+                                                        }}
+                                                    />
+                                                    <div className="min-w-0">
+                                                        <h3 className="font-bold text-sm text-gray-900 group-hover:text-[#ee4d2d] transition-colors truncate">
+                                                            {data?.shop?.name || "Cửa Hàng Bán Lẻ"}
+                                                        </h3>
+                                                        <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5">
+                                                            <span className="text-green-600 font-semibold flex items-center gap-1">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse"></span>
+                                                                Online
+                                                            </span>
+                                                            <span>•</span>
+                                                            <span>⭐ 4.9/5 Đánh giá</span>
+                                                        </div>
+                                                    </div>
+                                                </Link>
+                                            </div>
+
+                                            {/* Action buttons: Chat with seller & Visit Shop */}
+                                            <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-gray-200">
+                                                <button
+                                                    onClick={handleMessageSubmit}
+                                                    className="py-2 px-3 bg-[#ee4d2d] hover:bg-[#d73211] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                                                >
+                                                    <AiOutlineMessage size={16} />
+                                                    <span>Chat Người Bán</span>
+                                                </button>
+
+                                                <Link
+                                                    to={`/shop/preview/${data?.shop?._id || data?.shopId}`}
+                                                    className="py-2 px-3 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                                                >
+                                                    <AiOutlineShop size={16} />
+                                                    <span>Xem Shop</span>
+                                                </Link>
+                                            </div>
                                         </div>
-                                        <div
-                                            className={`${styles.button} bg-[#000] mt-4 rounded-[4px] h-11`}
-                                            onClick={handleMessageSubmit}
-                                        >
-                                            <span className="text-[#fff] flex items-center">
-                                                Send Message <AiOutlineMessage className="ml-1" />
-                                            </span>
-                                        </div>
-                                        <h5 className="text-[16px] text-[red] mt-5">({data.total_sell}) Sold out</h5>
+
+                                        <h5 className="text-[13px] text-gray-500 mt-3 font-medium">
+                                            Đã bán: <span className="text-[#ee4d2d] font-bold">{data?.sold_out || data?.total_sell || 0}</span> sản phẩm
+                                        </h5>
 
 
                                     </div>

@@ -12,6 +12,21 @@ import styles from "../styles/styles";
 const ENDPOINT = "http://localhost:4000/";
 const socketId = socketIO(ENDPOINT, { transports: ["websocket"] });
 
+const getAvatarUrl = (avatar) => {
+  if (!avatar) return "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+  if (typeof avatar === "string") {
+    if (
+      avatar.startsWith("http://") ||
+      avatar.startsWith("https://") ||
+      avatar.startsWith("data:")
+    ) {
+      return avatar;
+    }
+    return `${backend_url}${avatar}`;
+  }
+  return "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+};
+
 const UserInbox = () => {
   const { user } = useSelector((state) => state.user);
   const [conversations, setConversations] = useState([]);
@@ -59,6 +74,28 @@ const UserInbox = () => {
     };
     getConversation();
   }, [user, messages]);
+
+  useEffect(() => {
+    const queryId = window.location.search
+      ? window.location.search.replace("?", "").split("&")[0]
+      : null;
+    if (queryId && conversations && conversations.length > 0) {
+      const foundChat = conversations.find((c) => c._id === queryId);
+      if (foundChat) {
+        setCurrentChat(foundChat);
+        setOpen(true);
+        const shopMemberId = foundChat.members.find((m) => m !== user?._id);
+        if (shopMemberId) {
+          axios
+            .get(`${server}/shop/get-shop-info/${shopMemberId}`)
+            .then((res) => {
+              setUserData(res.data.shop);
+            })
+            .catch((err) => console.log(err));
+        }
+      }
+    }
+  }, [conversations, user]);
 
   useEffect(() => {
     if (user) {
@@ -341,9 +378,9 @@ const SellerInbox = ({
       <div className="w-full flex p-3 items-center justify-between bg-slate-200">
         <div className="flex">
           <img
-            src={`${backend_url}${userData?.avatar}`}
+            src={getAvatarUrl(userData?.avatar)}
             alt=""
-            className="w-[60px] h-[60px] rounded-full"
+            className="w-[60px] h-[60px] rounded-full object-cover border border-gray-300"
           />
           <div className="pl-3">
             <h1 className="text-[18px] font-[600]">{userData?.name}</h1>
@@ -369,8 +406,8 @@ const SellerInbox = ({
             >
               {item.sender !== sellerId && (
                 <img
-                  src={`${backend_url}${userData?.avatar}`}
-                  className="w-[40px] h-[40px] rounded-full mr-3"
+                  src={getAvatarUrl(userData?.avatar)}
+                  className="w-[40px] h-[40px] rounded-full mr-3 object-cover border border-gray-300"
                   alt=""
                 />
               )}
