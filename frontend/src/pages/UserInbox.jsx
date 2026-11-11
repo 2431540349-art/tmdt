@@ -91,7 +91,7 @@ const UserInbox = () => {
       }
     };
     getConversation();
-  }, [user, messages]);
+  }, [user?._id]);
 
   useEffect(() => {
     const queryId = window.location.search
@@ -146,7 +146,15 @@ const UserInbox = () => {
       try {
         const response = await fetchChatMessages(currentChat._id);
         if (cancelled) return;
-        setMessages(response.messages || []);
+        setMessages((previous) => {
+          const loadedMessageIds = new Set(
+            (response.messages || []).map((message) => message._id)
+          );
+          const messagesReceivedWhileLoading = previous.filter(
+            (message) => !loadedMessageIds.has(message._id)
+          );
+          return [...(response.messages || []), ...messagesReceivedWhileLoading];
+        });
         setHasMoreMessages(response.hasMore);
         setMessageCursor(response.nextCursor);
       } catch (error) {
@@ -249,6 +257,13 @@ const UserInbox = () => {
         lastMessageId: user._id,
       })
       .then((res) => {
+        setConversations((previous) =>
+          previous.map((conversation) =>
+            conversation._id === currentChat._id
+              ? res.data.conversation
+              : conversation
+          )
+        );
         setNewMessage("");
       })
       .catch((error) => {
