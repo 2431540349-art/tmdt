@@ -26,6 +26,16 @@ router.post(
         let imageUrls = [];
 
         const productData = { ...req.body, type: "normal" };
+
+        if (productData.attributes) {
+          if (typeof productData.attributes === "string") {
+            try {
+              productData.attributes = JSON.parse(productData.attributes);
+            } catch (e) {
+              productData.attributes = [];
+            }
+          }
+        }
         if (productData.categoryId) {
           const category = await Category.findById(productData.categoryId);
           if (!category || category.status !== "Active") {
@@ -122,6 +132,7 @@ router.put(
         origin,
         highlights,
         images,
+        attributes,
       } = req.body;
 
       if (name) product.name = name;
@@ -155,6 +166,17 @@ router.put(
       if (origin !== undefined) product.origin = origin;
       if (highlights !== undefined) product.highlights = highlights;
       if (images) product.images = images;
+      if (attributes !== undefined) {
+        if (typeof attributes === "string") {
+          try {
+            product.attributes = JSON.parse(attributes);
+          } catch (e) {
+            product.attributes = [];
+          }
+        } else {
+          product.attributes = attributes;
+        }
+      }
 
       await product.save();
 

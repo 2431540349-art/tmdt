@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { createProduct } from "../../redux/actions/product";
 import { getAllCategories, addNewCategory } from "../../utils/categoryHelper";
 import { toast } from "react-toastify";
+import ProductAttributesManager from "./ProductAttributesManager";
 
 const CreateProduct = () => {
   const { seller } = useSelector((state) => state.seller);
@@ -33,6 +34,9 @@ const CreateProduct = () => {
   const [origin, setOrigin] = useState("");
   const [highlights, setHighlights] = useState("");
   const [imageUrlInput, setImageUrlInput] = useState("");
+
+  // Product Variants / Attributes (Size, Color, Screen Inch, Model...)
+  const [attributes, setAttributes] = useState([]);
 
   // Inline Category Modal State
   const [showCatModal, setShowCatModal] = useState(false);
@@ -155,6 +159,7 @@ const CreateProduct = () => {
     newForm.append("warranty", warranty);
     newForm.append("origin", origin);
     newForm.append("highlights", highlights);
+    newForm.append("attributes", JSON.stringify(attributes));
     newForm.append("shopId", seller._id);
 
     dispatch(createProduct(newForm));
@@ -319,6 +324,13 @@ const CreateProduct = () => {
             />
           </div>
         </div>
+
+        {/* Section: Product Attributes & Variants (Size, Color, Inch, Model...) */}
+        <ProductAttributesManager
+          category={category}
+          attributes={attributes}
+          setAttributes={setAttributes}
+        />
 
         {/* Section 3: Rich Specs */}
         <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6 space-y-4">

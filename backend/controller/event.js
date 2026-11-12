@@ -201,6 +201,7 @@ router.post(
         origin: originalProduct.origin,
         highlights: originalProduct.highlights,
         specifications: originalProduct.specifications,
+        attributes: originalProduct.attributes || [],
         shopId: shop._id,
         shop: originalProduct.shop || shop,
         type: "event",

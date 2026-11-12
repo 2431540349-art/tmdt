@@ -10,6 +10,7 @@ import { getAllCategories } from "../../utils/categoryHelper";
 import { toast } from "react-toastify";
 import axios from "axios";
 import { backend_url, server } from "../../server";
+import ProductAttributesManager from "./ProductAttributesManager";
 
 const AllProducts = () => {
   const { products, isLoading } = useSelector((state) => state.products);
@@ -33,6 +34,7 @@ const AllProducts = () => {
   const [highlights, setHighlights] = useState("");
   const [images, setImages] = useState([]);
   const [imageUrlInput, setImageUrlInput] = useState("");
+  const [attributes, setAttributes] = useState([]);
 
   const categories = getAllCategories();
 
@@ -65,6 +67,11 @@ const AllProducts = () => {
     setHighlights(item.highlights || "");
     setImages(item.images || []);
     setImageUrlInput("");
+    setAttributes(
+      item.attributes && Array.isArray(item.attributes)
+        ? JSON.parse(JSON.stringify(item.attributes))
+        : []
+    );
     setOpenEditModal(true);
   };
 
@@ -117,6 +124,7 @@ const AllProducts = () => {
       origin,
       highlights,
       images,
+      attributes,
     };
 
     try {
@@ -447,6 +455,13 @@ const AllProducts = () => {
                   placeholder="Tính năng nổi bật..."
                 />
               </div>
+
+              {/* Quản lý Phân loại & Thuộc tính sản phẩm (Size, Màu sắc, Inch, Model...) */}
+              <ProductAttributesManager
+                category={category}
+                attributes={attributes}
+                setAttributes={setAttributes}
+              />
 
               {/* Quản lý ảnh sản phẩm */}
               <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3">

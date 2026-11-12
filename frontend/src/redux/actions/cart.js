@@ -15,7 +15,7 @@ export const addTocart = (data) => async (dispatch, getState) => {
 export const removeFromCart = (data) => async (dispatch, getState) => {
   dispatch({
     type: "removeFromCart",
-    payload: data._id,
+    payload: data?.cartItemId || data?._id || data,
   });
   safeSetItem("cartItems", getState().cart.cart);
   return data;

@@ -86,6 +86,18 @@ const productSchema = new mongoose.Schema({
   specifications: {
     type: Object,
   },
+  attributes: [
+    {
+      name: {
+        type: String,
+      },
+      values: [
+        {
+          type: String,
+        },
+      ],
+    },
+  ],
 
   reviews: [
     {
