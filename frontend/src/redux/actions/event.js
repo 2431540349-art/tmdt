@@ -8,7 +8,10 @@ export const createevent = (newForm) => async (dispatch) => {
       type: "eventCreateRequest",
     });
 
-    const config = { headers: { "Content-Type": "multipart/form-data" } };
+    const config = {
+      headers: { "Content-Type": "multipart/form-data" },
+      withCredentials: true,
+    };
 
     const { data } = await axios.post(
       `${server}/event/create-event`,
