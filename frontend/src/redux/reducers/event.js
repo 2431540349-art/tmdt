@@ -67,4 +67,7 @@ export const eventReducer = createReducer(initialState, {
   clearErrors: (state) => {
     state.error = null;
   },
+  eventCreateReset: (state) => {
+    state.success = false;
+  },
 });

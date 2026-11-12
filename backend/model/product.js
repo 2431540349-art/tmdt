@@ -2,6 +2,9 @@ const mongoose = require("mongoose");
 
 const eventDetailsSchema = new mongoose.Schema(
   {
+    eventName: {
+      type: String,
+    },
     start_Date: {
       type: Date,
       required: function () {
@@ -120,6 +123,10 @@ const productSchema = new mongoose.Schema({
   sold_out: {
     type: Number,
     default: 0,
+  },
+  originalProductId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Product",
   },
   status: {
     type: String,

@@ -8,8 +8,11 @@ export const createevent = (newForm) => async (dispatch) => {
       type: "eventCreateRequest",
     });
 
+    const isFormData = typeof FormData !== "undefined" && newForm instanceof FormData;
     const config = {
-      headers: { "Content-Type": "multipart/form-data" },
+      headers: isFormData
+        ? { "Content-Type": "multipart/form-data" }
+        : { "Content-Type": "application/json" },
       withCredentials: true,
     };
 
@@ -27,6 +30,42 @@ export const createevent = (newForm) => async (dispatch) => {
       type: "eventCreateFail",
       payload: getErrorMessage(error),
     });
+  }
+};
+
+// create event from existing attached products
+export const createEventFromProducts = (eventData) => async (dispatch) => {
+  try {
+    dispatch({
+      type: "eventCreateRequest",
+    });
+
+    const isFormData = typeof FormData !== "undefined" && eventData instanceof FormData;
+    const config = {
+      headers: isFormData
+        ? { "Content-Type": "multipart/form-data" }
+        : { "Content-Type": "application/json" },
+      withCredentials: true,
+    };
+
+    const { data } = await axios.post(
+      `${server}/event/create-event-from-products`,
+      eventData,
+      config
+    );
+
+    dispatch({
+      type: "eventCreateSuccess",
+      payload: data.event || (data.events && data.events[0]),
+    });
+    return data;
+  } catch (error) {
+    const errorMsg = getErrorMessage(error);
+    dispatch({
+      type: "eventCreateFail",
+      payload: errorMsg,
+    });
+    throw error;
   }
 };
 
