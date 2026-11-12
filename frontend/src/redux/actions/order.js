@@ -69,3 +69,18 @@ export const getAllOrdersOfAdmin = () => async (dispatch) => {
     });
   }
 };
+
+// Admin update order status (Delivered, Shipping, Delivery Failed, etc.)
+export const updateOrderStatusAdmin = (orderId, status) => async (dispatch) => {
+  try {
+    const { data } = await axios.put(
+      `${server}/order/admin-update-order-status/${orderId}`,
+      { status },
+      { withCredentials: true }
+    );
+    dispatch(getAllOrdersOfAdmin());
+    return data;
+  } catch (error) {
+    throw error;
+  }
+};

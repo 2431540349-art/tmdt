@@ -5,6 +5,8 @@ import {
   AiOutlineCheckCircle,
   AiOutlineSearch,
   AiOutlineThunderbolt,
+  FiPercent,
+  FiTag,
 } from "../../Assests/phosphorIcons";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -30,6 +32,9 @@ const CreateEvent = () => {
   // Selected Products Configuration: Map of productId => config object
   // { [productId]: { discountPercent: 20, discountPrice: 160000, stock: 10, customName: "" } }
   const [selectedProductsMap, setSelectedProductsMap] = useState({});
+
+  // View mode for attached products: "card" or "table"
+  const [attachedViewMode, setAttachedViewMode] = useState("card");
 
   // Product Filter & Search
   const [searchTerm, setSearchTerm] = useState("");
@@ -83,24 +88,23 @@ const CreateEvent = () => {
   const selectedProductIds = Object.keys(selectedProductsMap);
   const selectedCount = selectedProductIds.length;
 
-  // Toggle single product selection
-  const handleToggleProduct = (product) => {
+  // Toggle single product selection (with optional initial percent)
+  const handleToggleProduct = (product, initialPercent = 20) => {
     setSelectedProductsMap((prev) => {
       const newMap = { ...prev };
       if (newMap[product._id]) {
         delete newMap[product._id];
       } else {
         const origPrice = Number(product.originalPrice) || Number(product.discountPrice) || 0;
-        // Default 20% discount
-        const defaultDiscountPercent = 20;
+        const pct = Math.max(1, Math.min(99, Number(initialPercent) || 20));
         const defaultDiscountPrice = origPrice > 0
-          ? Math.round(origPrice * (1 - defaultDiscountPercent / 100))
+          ? Math.round(origPrice * (1 - pct / 100))
           : Number(product.discountPrice) || 0;
 
         newMap[product._id] = {
           product,
           originalPrice: origPrice,
-          discountPercent: defaultDiscountPercent,
+          discountPercent: pct,
           discountPrice: defaultDiscountPrice,
           stock: product.stock || 10,
           customName: "",
@@ -110,22 +114,43 @@ const CreateEvent = () => {
     });
   };
 
+  // Set % for a product (selects it if not selected yet)
+  const handleSetProductPercent = (product, percentValue) => {
+    const pct = Math.max(1, Math.min(99, Number(percentValue) || 1));
+    const origPrice = Number(product.originalPrice) || Number(product.discountPrice) || 0;
+    const calcPrice = origPrice > 0
+      ? Math.round(origPrice * (1 - pct / 100))
+      : Number(product.discountPrice) || 0;
+
+    setSelectedProductsMap((prev) => ({
+      ...prev,
+      [product._id]: {
+        product,
+        originalPrice: origPrice,
+        discountPercent: pct,
+        discountPrice: calcPrice,
+        stock: prev[product._id]?.stock || product.stock || 10,
+        customName: prev[product._id]?.customName || "",
+      },
+    }));
+  };
+
   // Select all filtered products
-  const handleSelectAllFiltered = () => {
+  const handleSelectAllFiltered = (defaultPercent = 20) => {
     setSelectedProductsMap((prev) => {
       const newMap = { ...prev };
       filteredProducts.forEach((p) => {
         if (!newMap[p._id]) {
           const origPrice = Number(p.originalPrice) || Number(p.discountPrice) || 0;
-          const defaultPercent = 20;
+          const pct = defaultPercent;
           const defaultDiscPrice = origPrice > 0
-            ? Math.round(origPrice * (1 - defaultPercent / 100))
+            ? Math.round(origPrice * (1 - pct / 100))
             : Number(p.discountPrice) || 0;
 
           newMap[p._id] = {
             product: p,
             originalPrice: origPrice,
-            discountPercent: defaultPercent,
+            discountPercent: pct,
             discountPrice: defaultDiscPrice,
             stock: p.stock || 10,
             customName: "",
@@ -248,7 +273,6 @@ const CreateEvent = () => {
 
   const handleEndDateChange = (e) => {
     const eDate = new Date(e.target.value);
-    // Set end of day
     eDate.setHours(23, 59, 59, 999);
     setEndDate(eDate);
   };
@@ -363,7 +387,7 @@ const CreateEvent = () => {
           <span>Tạo Sự Kiện Sale Từ Sản Phẩm Có Sẵn</span>
         </h3>
         <p className="text-sm text-gray-500 mt-1">
-          Gắn trực tiếp các sản phẩm hiện có của gian hàng vào chương trình Flash Sale & Countdown mà không cần phải nhập lại từ đầu.
+          Gắn trực tiếp các sản phẩm hiện có của gian hàng vào chiến dịch Flash Sale & Countdown với mức % giảm giá riêng cho từng sản phẩm.
         </p>
       </div>
 
@@ -406,7 +430,7 @@ const CreateEvent = () => {
                   key={idx}
                   type="button"
                   onClick={() => setEventName(chip)}
-                  className="px-2.5 py-1 bg-gray-50 hover:bg-orange-50 hover:text-[#ee4d2d] border border-gray-200 rounded-full text-[11px] text-gray-600 transition-colors"
+                  className="px-2.5 py-1 bg-gray-50 hover:bg-orange-50 hover:text-[#ee4d2d] border border-gray-200 rounded-full text-[11px] text-gray-600 transition-colors cursor-pointer"
                 >
                   {chip}
                 </button>
@@ -473,16 +497,16 @@ const CreateEvent = () => {
           </div>
         </div>
 
-        {/* CARD 2: Chọn sản phẩm gắn vào sự kiện */}
+        {/* CARD 2: Chọn sản phẩm gắn vào sự kiện (KÈM BỘ CHỌN % GIẢM GIÁ TRỰC TIẾP) */}
         <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 gap-2">
             <div>
               <h4 className="font-bold text-gray-800 text-base flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ee4d2d]" />
-                2. Gắn Sản Phẩm Có Sẵn Vào Sự Kiện
+                2. Gắn Sản Phẩm Có Sẵn Vào Sự Kiện & Chọn % Giảm Giá
               </h4>
               <p className="text-xs text-gray-500 mt-0.5">
-                Chọn các sản phẩm trong gian hàng của bạn để áp dụng giảm giá sự kiện.
+                Chọn sản phẩm trong kho của bạn và điều chỉnh mức % giảm giá mong muốn cho từng món.
               </p>
             </div>
             <div className="text-xs font-bold px-3 py-1 bg-orange-50 text-[#ee4d2d] rounded-full border border-orange-200 self-start sm:self-auto">
@@ -509,7 +533,7 @@ const CreateEvent = () => {
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
                 >
                   ✕
                 </button>
@@ -536,7 +560,7 @@ const CreateEvent = () => {
             <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
               <button
                 type="button"
-                onClick={handleSelectAllFiltered}
+                onClick={() => handleSelectAllFiltered(20)}
                 className="flex-1 sm:flex-none px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
               >
                 Chọn tất cả ({filteredProducts.length})
@@ -553,7 +577,7 @@ const CreateEvent = () => {
             </div>
           </div>
 
-          {/* Product Selection List */}
+          {/* Product Selection List with INLINE % DISCOUNT SELECTOR */}
           {productsLoading ? (
             <div className="py-12 text-center text-xs text-gray-500">
               Đang tải danh sách sản phẩm của gian hàng...
@@ -567,72 +591,122 @@ const CreateEvent = () => {
               Không tìm thấy sản phẩm nào khớp với tìm kiếm.
             </div>
           ) : (
-            <div className="max-h-[340px] overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-100 bg-white">
+            <div className="max-h-[380px] overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-100 bg-white">
               {filteredProducts.map((product) => {
                 const isSelected = !!selectedProductsMap[product._id];
+                const itemConfig = selectedProductsMap[product._id];
                 const thumb = product.images?.[0];
-                const currentPrice = product.discountPrice || product.originalPrice || 0;
+                const origPrice = Number(product.originalPrice) || Number(product.discountPrice) || 0;
+                const currentPct = itemConfig?.discountPercent || 20;
+                const calcPrice = itemConfig?.discountPrice || Math.round(origPrice * (1 - currentPct / 100));
 
                 return (
                   <div
                     key={product._id}
-                    onClick={() => handleToggleProduct(product)}
-                    className={`flex items-center justify-between p-3 gap-3 cursor-pointer transition-colors ${
+                    className={`p-3.5 transition-colors ${
                       isSelected
-                        ? "bg-orange-50/70 hover:bg-orange-100/70 border-l-4 border-l-[#ee4d2d]"
+                        ? "bg-orange-50/70 border-l-4 border-l-[#ee4d2d]"
                         : "hover:bg-gray-50"
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      {/* Checkbox */}
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => {}} // Controlled by row click
-                        className="w-4 h-4 text-[#ee4d2d] accent-[#ee4d2d] rounded shrink-0 cursor-pointer"
-                      />
-
-                      {/* Thumbnail */}
-                      <div className="w-12 h-12 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 p-0.5 shrink-0 flex items-center justify-center">
-                        <img
-                          src={getMediaUrl(thumb)}
-                          alt=""
-                          className="max-h-full max-w-full object-contain"
-                          onError={(e) => {
-                            e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
-                          }}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      {/* Left: Checkbox + Image + Title */}
+                      <div
+                        onClick={() => handleToggleProduct(product)}
+                        className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => {}}
+                          className="w-4 h-4 text-[#ee4d2d] accent-[#ee4d2d] rounded shrink-0 cursor-pointer"
                         />
-                      </div>
 
-                      {/* Product Name & Category */}
-                      <div className="min-w-0 flex-1">
-                        <h5 className="font-semibold text-xs sm:text-sm text-gray-800 line-clamp-1">
-                          {product.name}
-                        </h5>
-                        <div className="flex items-center gap-2 text-[11px] text-gray-500 mt-0.5">
-                          <span className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">
-                            {product.category || "Chung"}
-                          </span>
-                          <span>•</span>
-                          <span>Tồn kho: <strong>{product.stock}</strong></span>
+                        <div className="w-12 h-12 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 p-0.5 shrink-0 flex items-center justify-center">
+                          <img
+                            src={getMediaUrl(thumb)}
+                            alt=""
+                            className="max-h-full max-w-full object-contain"
+                            onError={(e) => {
+                              e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                            }}
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <h5 className="font-semibold text-xs sm:text-sm text-gray-800 line-clamp-1">
+                            {product.name}
+                          </h5>
+                          <div className="flex items-center gap-2 text-[11px] text-gray-500 mt-0.5">
+                            <span className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">
+                              {product.category || "Chung"}
+                            </span>
+                            <span>•</span>
+                            <span>Giá gốc: <strong className="text-gray-800">{formatVND(origPrice)}</strong></span>
+                            <span>•</span>
+                            <span>Tồn kho: <strong>{product.stock}</strong></span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Price and Action Badge */}
-                    <div className="text-right shrink-0">
-                      <p className="font-bold text-xs sm:text-sm text-[#ee4d2d]">
-                        {formatVND(currentPrice)}
-                      </p>
-                      <span
-                        className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 ${
-                          isSelected
-                            ? "bg-[#ee4d2d] text-white"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {isSelected ? "Đã gắn" : "+ Gắn vào sự kiện"}
-                      </span>
+                      {/* Right: INLINE % DISCOUNT SELECTOR & EVENT PRICE */}
+                      <div className="flex items-center gap-3 shrink-0 pl-7 md:pl-0">
+                        {/* Quick % Selector Buttons */}
+                        <div className="flex items-center gap-1">
+                          {[10, 20, 30, 50].map((pct) => (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() => handleSetProductPercent(product, pct)}
+                              className={`px-2 py-0.5 rounded text-[11px] font-bold transition-colors cursor-pointer border ${
+                                isSelected && itemConfig.discountPercent === pct
+                                  ? "bg-[#ee4d2d] text-white border-[#ee4d2d]"
+                                  : "bg-white text-gray-700 border-gray-200 hover:border-[#ee4d2d] hover:text-[#ee4d2d]"
+                              }`}
+                            >
+                              -{pct}%
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Custom % input */}
+                        <div className="flex items-center gap-1 bg-white px-2 py-0.5 border border-gray-300 rounded-md">
+                          <input
+                            type="number"
+                            min={1}
+                            max={99}
+                            value={isSelected ? itemConfig.discountPercent : ""}
+                            placeholder="%"
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => handleSetProductPercent(product, e.target.value)}
+                            className="w-10 text-center font-bold text-xs focus:outline-none text-[#ee4d2d]"
+                          />
+                          <span className="text-[11px] font-bold text-gray-500">%</span>
+                        </div>
+
+                        {/* Calculated Event Sale Price */}
+                        <div className="text-right min-w-[100px]">
+                          <p className="text-[11px] text-gray-400 line-through">
+                            {formatVND(origPrice)}
+                          </p>
+                          <p className="font-bold text-xs sm:text-sm text-[#ee4d2d]">
+                            {formatVND(calcPrice)}
+                          </p>
+                        </div>
+
+                        {/* Toggle button */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleProduct(product)}
+                          className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-colors cursor-pointer shrink-0 ${
+                            isSelected
+                              ? "bg-red-50 text-red-600 hover:bg-red-100"
+                              : "bg-[#ee4d2d] text-white hover:bg-[#d73211]"
+                          }`}
+                        >
+                          {isSelected ? "Bỏ gắn" : "+ Gắn vào sự kiện"}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -641,31 +715,60 @@ const CreateEvent = () => {
           )}
         </div>
 
-        {/* CARD 3: Cấu hình giá sale & số lượng cho sản phẩm đã chọn */}
+        {/* CARD 3: Cấu hình chi tiết % giảm giá & số lượng cho từng sản phẩm đã gắn */}
         {selectedCount > 0 && (
           <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-5 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 gap-2">
               <div>
                 <h4 className="font-bold text-gray-800 text-base flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#ee4d2d]" />
-                  3. Cấu Hình Giá Khuyến Mãi & Số Lượng Sự Kiện ({selectedCount} sản phẩm)
+                  <FiPercent className="text-[#ee4d2d]" size={20} />
+                  <span>3. Cấu Hình % Giảm Giá & Giá Sale Cho Từng Sản Phẩm ({selectedCount} sản phẩm)</span>
                 </h4>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Thiết lập giá sale hoặc % giảm giá riêng cho sự kiện.
+                  Bạn có thể chọn nhanh mức % giảm giá hoặc nhập giá sale cụ thể cho từng sản phẩm bên dưới.
                 </p>
+              </div>
+
+              {/* View Mode Toggle: Cards vs Table */}
+              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-lg text-xs font-semibold self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setAttachedViewMode("card")}
+                  className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                    attachedViewMode === "card"
+                      ? "bg-white text-gray-900 shadow-2xs"
+                      : "text-gray-500 hover:text-gray-900"
+                  }`}
+                >
+                  Dạng Thẻ Chi Tiết
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAttachedViewMode("table")}
+                  className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                    attachedViewMode === "table"
+                      ? "bg-white text-gray-900 shadow-2xs"
+                      : "text-gray-500 hover:text-gray-900"
+                  }`}
+                >
+                  Dạng Bảng Tóm Tắt
+                </button>
               </div>
             </div>
 
-            {/* Batch discount tools */}
-            <div className="p-3 bg-orange-50/50 rounded-xl border border-orange-200/70 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 text-xs">
+            {/* BATCH DISCOUNT TOOLS (Áp dụng hàng loạt) */}
+            <div className="p-3.5 bg-orange-50/70 rounded-xl border border-orange-200/80 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-gray-700">Áp dụng giảm nhanh:</span>
-                {[10, 20, 30, 40, 50].map((pct) => (
+                <span className="font-bold text-gray-800 flex items-center gap-1">
+                  <FiTag className="text-[#ee4d2d]" size={14} />
+                  <span>Áp dụng % giảm hàng loạt:</span>
+                </span>
+                {[10, 15, 20, 25, 30, 40, 50, 70].map((pct) => (
                   <button
                     key={pct}
                     type="button"
                     onClick={() => handleApplyBatchPercent(pct)}
-                    className="px-2.5 py-1 bg-white hover:bg-[#ee4d2d] hover:text-white text-[#ee4d2d] border border-orange-200 font-bold rounded-md transition-colors shadow-2xs"
+                    className="px-2.5 py-1 bg-white hover:bg-[#ee4d2d] hover:text-white text-[#ee4d2d] border border-orange-200 font-bold rounded-md transition-colors shadow-2xs cursor-pointer"
                   >
                     -{pct}%
                   </button>
@@ -680,15 +783,15 @@ const CreateEvent = () => {
                     max={99}
                     value={batchPercent}
                     onChange={(e) => setBatchPercent(e.target.value)}
-                    placeholder="% giảm"
-                    className="w-16 px-2 py-1 bg-white border border-gray-300 rounded text-center text-xs focus:outline-none focus:border-[#ee4d2d]"
+                    placeholder="% tùy chọn"
+                    className="w-20 px-2 py-1 bg-white border border-gray-300 rounded text-center text-xs focus:outline-none focus:border-[#ee4d2d]"
                   />
                   <button
                     type="button"
                     onClick={() => handleApplyBatchPercent(batchPercent)}
-                    className="px-2.5 py-1 bg-[#ee4d2d] text-white font-bold rounded hover:bg-[#d73211] transition-colors"
+                    className="px-2.5 py-1 bg-[#ee4d2d] text-white font-bold rounded hover:bg-[#d73211] transition-colors cursor-pointer"
                   >
-                    Áp dụng %
+                    Áp Dụng
                   </button>
                 </div>
 
@@ -704,82 +807,262 @@ const CreateEvent = () => {
                   <button
                     type="button"
                     onClick={handleApplyBatchStock}
-                    className="px-2.5 py-1 bg-gray-800 text-white font-bold rounded hover:bg-black transition-colors"
+                    className="px-2.5 py-1 bg-gray-800 text-white font-bold rounded hover:bg-black transition-colors cursor-pointer"
                   >
-                    Áp dụng SL
+                    Đặt SL
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Attached Products Table */}
-            <div className="overflow-x-auto border border-gray-200 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-bold uppercase text-[11px]">
-                  <tr>
-                    <th className="p-3">Sản phẩm</th>
-                    <th className="p-3 w-32">Giá gốc</th>
-                    <th className="p-3 w-28">% Giảm</th>
-                    <th className="p-3 w-36">Giá Sale Sự Kiện</th>
-                    <th className="p-3 w-28">SL Sự Kiện</th>
-                    <th className="p-3 w-16 text-center">Gỡ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
-                  {selectedProductIds.map((productId) => {
-                    const item = selectedProductsMap[productId];
-                    const prod = item.product;
-                    const thumb = prod.images?.[0];
+            {/* VIEW MODE 1: CARD VIEW (TRỰC QUAN, RÕ RÀNG TỪNG SẢN PHẨM) */}
+            {attachedViewMode === "card" && (
+              <div className="grid grid-cols-1 gap-4">
+                {selectedProductIds.map((productId, index) => {
+                  const item = selectedProductsMap[productId];
+                  const prod = item.product;
+                  const thumb = prod.images?.[0];
+                  const savings = Math.max(0, item.originalPrice - item.discountPrice);
 
-                    return (
-                      <tr key={productId} className="hover:bg-gray-50/70 transition-colors">
-                        {/* Product Info */}
-                        <td className="p-3">
-                          <div className="flex items-center gap-2.5 min-w-[200px]">
-                            <img
-                              src={getMediaUrl(thumb)}
-                              alt=""
-                              className="w-10 h-10 object-contain rounded border border-gray-200 p-0.5 shrink-0 bg-white"
-                              onError={(e) => {
-                                e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
-                              }}
-                            />
-                            <div className="min-w-0">
-                              <p className="font-semibold text-gray-900 line-clamp-1" title={prod.name}>
-                                {prod.name}
-                              </p>
-                              <p className="text-[10px] text-gray-500 mt-0.5">
-                                Kho gốc: <span className="font-bold text-gray-700">{prod.stock}</span>
-                              </p>
-                            </div>
+                  return (
+                    <div
+                      key={productId}
+                      className="p-4 bg-white rounded-xl border border-gray-200 shadow-xs hover:border-orange-200 transition-colors space-y-3"
+                    >
+                      {/* Top: Product Name & Remove button */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <span className="w-6 h-6 rounded-full bg-gray-100 text-gray-700 font-bold flex items-center justify-center text-xs shrink-0">
+                            {index + 1}
+                          </span>
+                          <img
+                            src={getMediaUrl(thumb)}
+                            alt=""
+                            className="w-12 h-12 object-contain rounded-lg border border-gray-200 p-0.5 bg-gray-50 shrink-0"
+                            onError={(e) => {
+                              e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                            }}
+                          />
+                          <div className="min-w-0">
+                            <h5 className="font-bold text-sm text-gray-900 line-clamp-1" title={prod.name}>
+                              {prod.name}
+                            </h5>
+                            <p className="text-[11px] text-gray-500 mt-0.5">
+                              Danh mục: <span className="text-gray-700">{prod.category || "Chung"}</span> • Tồn kho gốc: <strong>{prod.stock}</strong>
+                            </p>
                           </div>
-                        </td>
+                        </div>
 
-                        {/* Original Price */}
-                        <td className="p-3 font-semibold text-gray-700">
-                          {formatVND(item.originalPrice)}
-                        </td>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveProduct(productId)}
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
+                          title="Gỡ sản phẩm này khỏi sự kiện"
+                        >
+                          <AiOutlineDelete size={18} />
+                        </button>
+                      </div>
 
-                        {/* Discount Percent Input */}
-                        <td className="p-3">
-                          <div className="flex items-center gap-1">
+                      {/* Middle: % DISCOUNT CONTROLS & PRICE CALCULATOR */}
+                      <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                        {/* % Discount Selection (5 cols) */}
+                        <div className="md:col-span-5 space-y-1.5">
+                          <label className="block text-xs font-bold text-gray-700">
+                            Chọn % Giảm Giá:
+                          </label>
+
+                          {/* Quick % buttons */}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {[10, 15, 20, 25, 30, 40, 50, 70].map((pct) => (
+                              <button
+                                key={pct}
+                                type="button"
+                                onClick={() => handleUpdateProductConfig(productId, "discountPercent", pct)}
+                                className={`px-2 py-1 rounded text-xs font-bold transition-colors cursor-pointer border ${
+                                  item.discountPercent === pct
+                                    ? "bg-[#ee4d2d] text-white border-[#ee4d2d]"
+                                    : "bg-white text-gray-700 border-gray-300 hover:border-[#ee4d2d] hover:text-[#ee4d2d]"
+                                }`}
+                              >
+                                -{pct}%
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Input and Range slider */}
+                          <div className="flex items-center gap-3 pt-1">
+                            <div className="flex items-center gap-1 bg-white px-2 py-1 border border-gray-300 rounded-lg">
+                              <span className="text-xs text-gray-500 font-semibold">Giảm:</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={99}
+                                value={item.discountPercent || ""}
+                                onChange={(e) =>
+                                  handleUpdateProductConfig(productId, "discountPercent", e.target.value)
+                                }
+                                className="w-12 text-center font-extrabold text-sm text-[#ee4d2d] focus:outline-none"
+                              />
+                              <span className="font-bold text-xs text-gray-600">%</span>
+                            </div>
+
                             <input
-                              type="number"
+                              type="range"
                               min={1}
-                              max={99}
-                              value={item.discountPercent || ""}
+                              max={90}
+                              value={item.discountPercent || 20}
                               onChange={(e) =>
                                 handleUpdateProductConfig(productId, "discountPercent", e.target.value)
                               }
-                              className="w-16 px-2 py-1.5 border border-gray-300 rounded font-bold text-center text-xs focus:outline-none focus:border-[#ee4d2d]"
+                              className="flex-1 accent-[#ee4d2d] cursor-pointer"
                             />
-                            <span className="font-bold text-gray-500">%</span>
                           </div>
-                        </td>
+                        </div>
 
-                        {/* Event Discount Price Input */}
-                        <td className="p-3">
-                          <div className="relative">
+                        {/* Price Calculation (4 cols) */}
+                        <div className="md:col-span-4 space-y-1 md:border-l border-gray-200 md:pl-4">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-gray-500">Giá gốc niêm yết:</span>
+                            <span className="font-semibold text-gray-700 line-through">
+                              {formatVND(item.originalPrice)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between text-xs text-green-600 font-medium">
+                            <span>Tiết kiệm (-{item.discountPercent}%):</span>
+                            <span>- {formatVND(savings)}</span>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-1 border-t border-gray-200">
+                            <span className="font-bold text-xs text-gray-800">Giá Sale Sự Kiện:</span>
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                required
+                                min={1000}
+                                value={item.discountPrice || ""}
+                                onChange={(e) =>
+                                  handleUpdateProductConfig(productId, "discountPrice", e.target.value)
+                                }
+                                className="w-28 px-2 py-1 bg-white border border-gray-300 rounded font-extrabold text-[#ee4d2d] text-xs text-right focus:outline-none focus:border-[#ee4d2d]"
+                              />
+                              <span className="text-xs font-bold text-[#ee4d2d]">₫</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Stock & Custom Name (3 cols) */}
+                        <div className="md:col-span-3 space-y-1.5 md:border-l border-gray-200 md:pl-4">
+                          <div>
+                            <label className="block text-[11px] font-bold text-gray-700 mb-0.5">
+                              Số lượng bán sự kiện:
+                            </label>
+                            <input
+                              type="number"
+                              required
+                              min={1}
+                              max={prod.stock || 9999}
+                              value={item.stock || ""}
+                              onChange={(e) =>
+                                handleUpdateProductConfig(productId, "stock", e.target.value)
+                              }
+                              className="w-full px-2.5 py-1 bg-white border border-gray-300 rounded text-center font-bold text-xs focus:outline-none focus:border-[#ee4d2d]"
+                            />
+                            <span className="text-[10px] text-gray-400 block mt-0.5">
+                              Tối đa: {prod.stock} sản phẩm
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* VIEW MODE 2: TABLE VIEW */}
+            {attachedViewMode === "table" && (
+              <div className="overflow-x-auto border border-gray-200 rounded-xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-bold uppercase text-[11px]">
+                    <tr>
+                      <th className="p-3">Sản phẩm</th>
+                      <th className="p-3 w-32">Giá gốc</th>
+                      <th className="p-3 w-48">% Giảm giá</th>
+                      <th className="p-3 w-36">Giá Sale Sự Kiện</th>
+                      <th className="p-3 w-28">SL Bán</th>
+                      <th className="p-3 w-16 text-center">Gỡ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 bg-white">
+                    {selectedProductIds.map((productId) => {
+                      const item = selectedProductsMap[productId];
+                      const prod = item.product;
+                      const thumb = prod.images?.[0];
+
+                      return (
+                        <tr key={productId} className="hover:bg-gray-50/70 transition-colors">
+                          <td className="p-3">
+                            <div className="flex items-center gap-2.5 min-w-[200px]">
+                              <img
+                                src={getMediaUrl(thumb)}
+                                alt=""
+                                className="w-10 h-10 object-contain rounded border border-gray-200 p-0.5 shrink-0 bg-white"
+                                onError={(e) => {
+                                  e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
+                                }}
+                              />
+                              <div className="min-w-0">
+                                <p className="font-semibold text-gray-900 line-clamp-1" title={prod.name}>
+                                  {prod.name}
+                                </p>
+                                <p className="text-[10px] text-gray-500 mt-0.5">
+                                  Kho gốc: <strong>{prod.stock}</strong>
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="p-3 font-semibold text-gray-700">
+                            {formatVND(item.originalPrice)}
+                          </td>
+
+                          {/* % Discount with quick buttons */}
+                          <td className="p-3">
+                            <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1">
+                                {[10, 20, 30, 50].map((pct) => (
+                                  <button
+                                    key={pct}
+                                    type="button"
+                                    onClick={() => handleUpdateProductConfig(productId, "discountPercent", pct)}
+                                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
+                                      item.discountPercent === pct
+                                        ? "bg-[#ee4d2d] text-white border-[#ee4d2d]"
+                                        : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#ee4d2d]"
+                                    }`}
+                                  >
+                                    {pct}%
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="flex items-center gap-0.5 border border-gray-300 rounded px-1.5 py-1 bg-white">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={99}
+                                  value={item.discountPercent || ""}
+                                  onChange={(e) =>
+                                    handleUpdateProductConfig(productId, "discountPercent", e.target.value)
+                                  }
+                                  className="w-10 font-bold text-center text-xs text-[#ee4d2d] focus:outline-none"
+                                />
+                                <span className="font-bold text-gray-500 text-[11px]">%</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="p-3">
                             <input
                               type="number"
                               required
@@ -790,41 +1073,39 @@ const CreateEvent = () => {
                               }
                               className="w-full px-2.5 py-1.5 border border-gray-300 rounded font-bold text-[#ee4d2d] text-xs focus:outline-none focus:border-[#ee4d2d]"
                             />
-                          </div>
-                        </td>
+                          </td>
 
-                        {/* Stock Input */}
-                        <td className="p-3">
-                          <input
-                            type="number"
-                            required
-                            min={1}
-                            max={prod.stock || 9999}
-                            value={item.stock || ""}
-                            onChange={(e) =>
-                              handleUpdateProductConfig(productId, "stock", e.target.value)
-                            }
-                            className="w-20 px-2 py-1.5 border border-gray-300 rounded text-center font-bold text-gray-800 text-xs focus:outline-none focus:border-[#ee4d2d]"
-                          />
-                        </td>
+                          <td className="p-3">
+                            <input
+                              type="number"
+                              required
+                              min={1}
+                              max={prod.stock || 9999}
+                              value={item.stock || ""}
+                              onChange={(e) =>
+                                handleUpdateProductConfig(productId, "stock", e.target.value)
+                              }
+                              className="w-20 px-2 py-1.5 border border-gray-300 rounded text-center font-bold text-gray-800 text-xs focus:outline-none focus:border-[#ee4d2d]"
+                            />
+                          </td>
 
-                        {/* Remove Action */}
-                        <td className="p-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveProduct(productId)}
-                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors cursor-pointer"
-                            title="Gỡ sản phẩm này khỏi sự kiện"
-                          >
-                            <AiOutlineDelete size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          <td className="p-3 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveProduct(productId)}
+                              className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                              title="Gỡ"
+                            >
+                              <AiOutlineDelete size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
 

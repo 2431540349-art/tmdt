@@ -134,7 +134,7 @@ router.put(
       async function updateSellerInfo(amount) {
         const seller = await Shop.findById(req.seller.id);
 
-        seller.availableBalance = amount;
+        seller.availableBalance = (seller.availableBalance || 0) + amount;
 
         await seller.save();
       }
@@ -225,6 +225,129 @@ router.get(
       res.status(201).json({
         success: true,
         orders,
+      });
+    } catch (error) {
+      return next(new ErrorHandler(error.message, 500));
+    }
+  })
+);
+
+// update order status --- for admin
+router.put(
+  "/admin-update-order-status/:id",
+  isAuthenticated,
+  isAdmin("Admin"),
+  catchAsyncErrors(async (req, res, next) => {
+    try {
+      const order = await Order.findById(req.params.id);
+
+      if (!order) {
+        return next(new ErrorHandler("Không tìm thấy đơn hàng với mã này!", 404));
+      }
+
+      const { status } = req.body;
+      const validStatuses = [
+        "Processing",
+        "Transferred to delivery partner",
+        "Shipping",
+        "Received",
+        "On the way",
+        "Delivered",
+        "Delivery Failed",
+        "Cancelled",
+      ];
+
+      if (!validStatuses.includes(status)) {
+        return next(new ErrorHandler("Trạng thái đơn hàng không hợp lệ!", 400));
+      }
+
+      const previousStatus = order.status;
+      order.status = status;
+
+      // Deduct stock if moving from Processing to any shipping/delivery status
+      if (
+        (status === "Transferred to delivery partner" ||
+          status === "Shipping" ||
+          status === "On the way" ||
+          status === "Delivered") &&
+        previousStatus === "Processing"
+      ) {
+        for (const item of order.cart) {
+          const product = await Product.findById(item._id);
+          if (product) {
+            product.stock = Math.max(0, product.stock - item.qty);
+            product.sold_out = (product.sold_out || 0) + item.qty;
+            await product.save({ validateBeforeSave: false });
+          }
+        }
+      }
+
+      // Restore stock if delivery failed or cancelled after shipping
+      if (
+        (status === "Delivery Failed" || status === "Cancelled") &&
+        previousStatus !== "Processing" &&
+        previousStatus !== "Cancelled" &&
+        previousStatus !== "Delivery Failed"
+      ) {
+        for (const item of order.cart) {
+          const product = await Product.findById(item._id);
+          if (product) {
+            product.stock += item.qty;
+            product.sold_out = Math.max(0, (product.sold_out || 0) - item.qty);
+            await product.save({ validateBeforeSave: false });
+          }
+        }
+      }
+
+      // Handle Shop wallet balance credit when order is Delivered
+      if (status === "Delivered" && previousStatus !== "Delivered") {
+        order.deliveredAt = Date.now();
+        if (!order.paymentInfo) order.paymentInfo = {};
+        order.paymentInfo.status = "Succeeded";
+
+        const shopId =
+          order.cart?.[0]?.shopId ||
+          order.cart?.[0]?.shop?._id ||
+          order.shopId;
+
+        if (shopId) {
+          const shop = await Shop.findById(shopId);
+          if (shop) {
+            const serviceCharge = order.totalPrice * 0.1; // 10% platform fee
+            const netAmount = order.totalPrice - serviceCharge;
+            shop.availableBalance = (shop.availableBalance || 0) + netAmount;
+            await shop.save();
+          }
+        }
+      }
+
+      // If status changed back from Delivered, revert balance
+      if (previousStatus === "Delivered" && status !== "Delivered") {
+        const shopId =
+          order.cart?.[0]?.shopId ||
+          order.cart?.[0]?.shop?._id ||
+          order.shopId;
+
+        if (shopId) {
+          const shop = await Shop.findById(shopId);
+          if (shop) {
+            const serviceCharge = order.totalPrice * 0.1;
+            const netAmount = order.totalPrice - serviceCharge;
+            shop.availableBalance = Math.max(
+              0,
+              (shop.availableBalance || 0) - netAmount
+            );
+            await shop.save();
+          }
+        }
+      }
+
+      await order.save({ validateBeforeSave: false });
+
+      res.status(200).json({
+        success: true,
+        order,
+        message: "Cập nhật trạng thái đơn hàng thành công!",
       });
     } catch (error) {
       return next(new ErrorHandler(error.message, 500));
