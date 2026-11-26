@@ -7,6 +7,7 @@ import axios from 'axios';
 const SellerActivationPage = () => {
     const { activation_token } = useParams();
     const [error, setError] = useState(false);
+    const [message, setMessage] = useState("Đang xác thực hồ sơ cửa hàng...");
 
     useEffect(() => {
         if (activation_token) {
@@ -16,16 +17,16 @@ const SellerActivationPage = () => {
                         .post(`${server}/shop/activation`, {
                             activation_token
                         })
-
+                    setMessage(res.data.message);
                 } catch (err) {
-                    console.log(getErrorMessage(err));
+                    setMessage(getErrorMessage(err));
                     setError(true);
                 }
             }
             activationEmail();
         }
 
-    }, []);
+    }, [activation_token]);
 
     return (
         <div
@@ -37,11 +38,9 @@ const SellerActivationPage = () => {
                 alignItems: "center",
             }}>
             {
-                error ? (
-                    <p className='text-red-800'>Your toke is expair </p>
-                ) : (
-                    <p className='text-green-800'>Your Account has been created sucess fully!</p>
-                )
+                <p className={error ? 'text-red-800' : 'text-green-800'}>
+                    {message}
+                </p>
             }
 
         </div>

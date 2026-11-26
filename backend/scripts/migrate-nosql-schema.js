@@ -58,6 +58,134 @@ function convertEmbeddedMessage(message) {
   };
 }
 
+function buildFallbackProduct(event) {
+  const productStatus = ["Active", "Hidden", "Disabled"].includes(event.status)
+    ? event.status
+    : "Active";
+  const product = { ...event };
+
+  delete product._id;
+  delete product.shop;
+  delete product.eventName;
+  delete product.eventDetails;
+  delete product.eventStatus;
+  delete product.start_Date;
+  delete product.Finish_Date;
+  delete product.originalProductId;
+  delete product.productId;
+  delete product.customName;
+  delete product.addPrefixToName;
+  delete product.eventDescription;
+  delete product.bannerImages;
+  delete product.reviews;
+  delete product.ratings;
+  product._id = new mongoose.Types.ObjectId();
+  product.type = "normal";
+  product.name = event.productName || event.name || "Sản phẩm khuyến mãi";
+  product.discountPrice =
+    Number(event.originalPrice) || Number(event.discountPrice);
+  product.originalPrice = Number(event.originalPrice) || undefined;
+  product.stock = Number(event.stock);
+  product.sold_out = 0;
+  product.status = productStatus;
+  product.shopId = toObjectId(event.shopId, "events.shopId", true);
+  product.categoryId = toObjectId(event.categoryId, "events.categoryId");
+  product.createdAt = event.createdAt || new Date();
+  return product;
+}
+
+function convertEventDocument(event, productsById) {
+  const eventDetails = event.eventDetails || {};
+  const startDate = event.start_Date || eventDetails.start_Date;
+  const finishDate = event.Finish_Date || eventDetails.Finish_Date;
+  if (
+    !startDate ||
+    !finishDate ||
+    Number.isNaN(new Date(startDate).getTime()) ||
+    Number.isNaN(new Date(finishDate).getTime())
+  ) {
+    throw new Error(`Event has invalid start or finish dates: ${event._id}`);
+  }
+
+  const reference = event.productId || event.originalProductId;
+  const referenceId = reference
+    ? toObjectId(reference, "events.productId", true)
+    : undefined;
+  const referencedProduct = referenceId
+    ? productsById.get(String(referenceId))
+    : undefined;
+  const useReferencedProduct =
+    referencedProduct && referencedProduct.type !== "event";
+
+  if (event.productId && !useReferencedProduct) {
+    throw new Error(
+      `Event references a missing or non-product record: ${event._id}`
+    );
+  }
+
+  const fallbackProduct = useReferencedProduct
+    ? null
+    : buildFallbackProduct(event);
+  const product = useReferencedProduct ? referencedProduct : fallbackProduct;
+  const sourceImages = event.bannerImages || event.images || [];
+  const productImages = product.images || [];
+  const bannerImages = useReferencedProduct
+    ? sourceImages.filter((image) => !productImages.includes(image))
+    : event.bannerImages || [];
+  const hasProductStatus = ["Active", "Hidden", "Disabled"].includes(
+    event.status
+  );
+  const eventStatus =
+    event.eventStatus ||
+    eventDetails.status ||
+    (hasProductStatus ? "Running" : event.status || "Running");
+
+  const converted = {
+    _id: event._id,
+    eventName:
+      event.eventName ||
+      eventDetails.eventName ||
+      "Chương trình Flash Sale",
+    description:
+      event.eventDescription || (event.productId ? event.description : ""),
+    start_Date: new Date(startDate),
+    Finish_Date: new Date(finishDate),
+    eventStatus,
+    productId: product._id,
+    customName: event.customName || event.name || product.name,
+    addPrefixToName: event.addPrefixToName !== false,
+    discountPrice:
+      Number(event.discountPrice) || Number(product.discountPrice),
+    stock: Number.isFinite(Number(event.stock))
+      ? Number(event.stock)
+      : Number(product.stock),
+    sold_out: Number(event.sold_out) || 0,
+    bannerImages,
+    shopId: toObjectId(event.shopId, "events.shopId", true),
+    reviews: (event.reviews || []).map((review) => ({
+      ...review,
+      ...(review.productId
+        ? {
+            productId: toObjectId(
+              review.productId,
+              "events.reviews.productId",
+              true
+            ),
+          }
+        : {}),
+    })),
+    ratings: event.ratings,
+    status: hasProductStatus ? event.status : "Active",
+    createdAt: event.createdAt || new Date(),
+  };
+
+  if (!converted.discountPrice || !Number.isFinite(converted.stock)) {
+    throw new Error(`Event has invalid price or stock: ${event._id}`);
+  }
+
+  return { event: converted, fallbackProduct };
+}
+
 async function backupDatabase(sourceDb, databaseName) {
   const backupName = `${databaseName}_backup_nosql_${Date.now()}`;
   const backupDb = mongoose.connection.client.db(backupName);
@@ -190,6 +318,9 @@ async function migrate() {
       sourceDb.collection("withdraws").find({}).toArray(),
     ]);
   const messages = await buildConversationMessages(sourceDb);
+  const productEventDocuments = productDocuments.filter(
+    (product) => product.type === "event"
+  );
 
   for (const product of productDocuments) {
     toObjectId(product.shopId, "products.shopId", true);
@@ -209,7 +340,8 @@ async function migrate() {
     );
     if (
       conflictingProduct &&
-      (conflictingProduct.type !== "event" || !conflictingProduct.eventDetails)
+      (conflictingProduct.type !== "event" ||
+        (!conflictingProduct.eventDetails && !conflictingProduct.start_Date))
     ) {
       throw new Error(`Product/Event _id collision prevents migration: ${event._id}`);
     }
@@ -222,6 +354,22 @@ async function migrate() {
       }
     }
   }
+  const eventCandidatesById = new Map();
+  for (const event of eventDocuments) {
+    eventCandidatesById.set(String(event._id), event);
+  }
+  for (const event of productEventDocuments) {
+    eventCandidatesById.set(String(event._id), event);
+  }
+  const productsById = new Map(
+    productDocuments.map((product) => [String(product._id), product])
+  );
+  const eventMigrationPlan = [...eventCandidatesById.values()].map((event) =>
+    convertEventDocument(event, productsById)
+  );
+  const fallbackProducts = eventMigrationPlan
+    .map((plan) => plan.fallbackProduct)
+    .filter(Boolean);
   for (const coupon of couponDocuments) {
     toObjectId(coupon.shopId, "coupouncodes.shopId", true);
   }
@@ -247,7 +395,10 @@ async function migrate() {
         database: databaseName,
         mode: APPLY ? "apply" : "dry-run",
         products: productDocuments.length,
-        eventsToMerge: eventDocuments.length,
+        existingEvents: eventDocuments.length,
+        productEventsToMove: productEventDocuments.length,
+        uniqueEventsToStore: eventMigrationPlan.length,
+        fallbackProductsToCreate: fallbackProducts.length,
         coupons: couponDocuments.length,
         orders: orderDocuments.length,
         withdraws: withdrawDocuments.length,
@@ -269,52 +420,38 @@ async function migrate() {
   console.log(`Created backup database: ${backupName}`);
 
   const products = sourceDb.collection("products");
-  for (const event of eventDocuments) {
-    const existingProduct = await products.findOne({ _id: event._id });
-    if (
-      existingProduct &&
-      (existingProduct.type !== "event" || !existingProduct.eventDetails)
-    ) {
-      throw new Error(`Product/Event _id collision prevents migration: ${event._id}`);
-    }
+  const events = sourceDb.collection("events");
+  if (fallbackProducts.length > 0) {
+    await products.insertMany(fallbackProducts, { ordered: true });
+  }
+  for (let offset = 0; offset < eventMigrationPlan.length; offset += 500) {
+    const batch = eventMigrationPlan
+      .slice(offset, offset + 500)
+      .map((plan) => plan.event);
+    if (batch.length === 0) continue;
 
-    const migratedEvent = { ...event };
-    const eventStatus = migratedEvent.status || "Running";
-    delete migratedEvent.start_Date;
-    delete migratedEvent.Finish_Date;
-    migratedEvent.type = "event";
-    migratedEvent.eventDetails = {
-      start_Date: event.start_Date,
-      Finish_Date: event.Finish_Date,
-      status: eventStatus,
-    };
-    migratedEvent.status = ["Active", "Hidden", "Disabled"].includes(event.status)
-      ? event.status
-      : "Active";
-    migratedEvent.shopId = toObjectId(
-      event.shopId,
-      "events.shopId",
-      true
+    await events.bulkWrite(
+      batch.map((event) => ({
+          replaceOne: {
+            filter: { _id: event._id },
+            replacement: event,
+            upsert: true,
+          },
+      })),
+      { ordered: true }
     );
-    migratedEvent.categoryId = toObjectId(
-      event.categoryId,
-      "events.categoryId"
-    );
-    migratedEvent.reviews = (event.reviews || []).map((review) => ({
-      ...review,
-      ...(review.productId
-        ? {
-            productId: toObjectId(
-              review.productId,
-              "events.reviews.productId",
-              true
-            ),
-          }
-        : {}),
-    }));
-    await products.replaceOne({ _id: event._id }, migratedEvent, {
-      upsert: true,
-    });
+  }
+  await events.createIndex({ shopId: 1, createdAt: -1 });
+  await events.createIndex({ productId: 1 });
+  await events.createIndex({ status: 1, eventStatus: 1, createdAt: -1 });
+
+  const eventSourceIdList = eventMigrationPlan.map((plan) => plan.event._id);
+  for (let offset = 0; offset < eventSourceIdList.length; offset += 500) {
+    const batch = eventSourceIdList.slice(offset, offset + 500);
+    const count = await events.countDocuments({ _id: { $in: batch } });
+    if (count !== batch.length) {
+      throw new Error("Event migration verification failed; source events were retained.");
+    }
   }
 
   await products.updateMany(
@@ -353,6 +490,7 @@ async function migrate() {
               }
             : {}),
         },
+        $unset: { shop: "" },
       }
     );
   }
@@ -477,20 +615,15 @@ async function migrate() {
       .updateOne(conversation.updateOne.filter, conversation.updateOne.update);
   }
 
-  const mergedEventIds = await products.countDocuments({
-    _id: { $in: eventDocuments.map((event) => event._id) },
-    type: "event",
-    eventDetails: { $exists: true },
-  });
   if (
-    mergedEventIds !== eventDocuments.length ||
     (await sourceDb.collection("conversations").countDocuments({
       "messages.0": { $exists: true },
     })) !== 0
   ) {
-    throw new Error("Post-migration verification failed; events collection was retained.");
+    throw new Error("Post-migration verification failed; event data was retained.");
   }
 
+  const removedEventProducts = await products.deleteMany({ type: "event" });
   const chatMessagesExists = await sourceDb
     .listCollections({ name: "chat_messages" })
     .hasNext();
@@ -498,18 +631,13 @@ async function migrate() {
     await sourceDb.collection("chat_messages").drop();
   }
 
-  const eventsCollectionExists = await sourceDb
-    .listCollections({ name: "events" })
-    .hasNext();
-  if (eventsCollectionExists) {
-    await sourceDb.collection("events").drop();
-  }
   console.log(
     JSON.stringify(
       {
         result: "success",
-        productsAfterMerge: await products.countDocuments(),
-        eventsCollectionRemoved: eventsCollectionExists,
+        productsAfterMigration: await products.countDocuments(),
+        eventDocuments: await events.countDocuments(),
+        productEventDocumentsRemoved: removedEventProducts.deletedCount,
         migratedMessages: messages.totalMessages,
         backupDatabase: backupName,
       },

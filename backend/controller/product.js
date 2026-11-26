@@ -10,6 +10,29 @@ const { upload } = require("../multer");
 const ErrorHandler = require("../utils/ErrorHandler");
 const { deleteImages, uploadImages } = require("../utils/cloudinaryStorage");
 
+const shopFields = "name avatar email description address phoneNumber role createdAt";
+
+const populateShop = (query) =>
+  query.populate({ path: "shopId", select: shopFields });
+
+const toProductResponse = (document) => {
+  const product = document.toObject ? document.toObject() : document;
+  const shop =
+    product.shopId &&
+    product.shopId._id &&
+    typeof product.shopId.name === "string"
+      ? product.shopId
+      : undefined;
+  const shopId = shop ? shop._id : product.shopId;
+
+  delete product.shop;
+  return {
+    ...product,
+    shopId,
+    ...(shop ? { shop } : {}),
+  };
+};
+
 // create product
 router.post(
   "/create-product",
@@ -62,13 +85,16 @@ router.post(
 
         uploadedImages = await uploadImages(files, `products/${shop._id}`);
         productData.images = [...uploadedImages, ...imageUrls];
-        productData.shop = shop;
+        delete productData.shop;
 
         const product = await Product.create(productData);
+        const populatedProduct = await populateShop(
+          Product.findById(product._id)
+        );
 
         res.status(201).json({
           success: true,
-          product,
+          product: toProductResponse(populatedProduct),
         });
       }
     } catch (error) {
@@ -87,14 +113,16 @@ router.get(
   "/get-all-products-shop/:id",
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await Product.find({
-        shopId: req.params.id,
-        type: "normal",
-      });
+      const products = await populateShop(
+        Product.find({
+          shopId: req.params.id,
+          type: "normal",
+        })
+      );
 
       res.status(201).json({
         success: true,
-        products,
+        products: products.map(toProductResponse),
       });
     } catch (error) {
       return next(new ErrorHandler(error, 400));
@@ -179,11 +207,12 @@ router.put(
       }
 
       await product.save();
+      await product.populate({ path: "shopId", select: shopFields });
 
       res.status(200).json({
         success: true,
         message: "Product updated successfully!",
-        product,
+        product: toProductResponse(product),
       });
     } catch (error) {
       return next(new ErrorHandler(error, 400));
@@ -207,7 +236,7 @@ router.put(
         { _id: productId, type: "normal" },
         { status },
         { new: true }
-      );
+      ).populate({ path: "shopId", select: shopFields });
 
       if (!product) {
         return next(new ErrorHandler("Không tìm thấy sản phẩm!", 404));
@@ -222,7 +251,7 @@ router.put(
             ? "Vô hiệu hóa"
             : "Hoạt động"
         }`,
-        product,
+        product: toProductResponse(product),
       });
     } catch (error) {
       return next(new ErrorHandler(error, 400));
@@ -264,14 +293,16 @@ router.get(
   "/get-all-products",
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await Product.find({
-        type: "normal",
-        status: "Active",
-      }).sort({ createdAt: -1 });
+      const products = await populateShop(
+        Product.find({
+          type: "normal",
+          status: "Active",
+        }).sort({ createdAt: -1 })
+      );
 
       res.status(201).json({
         success: true,
-        products,
+        products: products.map(toProductResponse),
       });
     } catch (error) {
       return next(new ErrorHandler(error, 400));
@@ -346,12 +377,14 @@ router.get(
   isAdmin("Admin"),
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await Product.find({ type: "normal" }).sort({
-        createdAt: -1,
-      });
+      const products = await populateShop(
+        Product.find({ type: "normal" }).sort({
+          createdAt: -1,
+        })
+      );
       res.status(201).json({
         success: true,
-        products,
+        products: products.map(toProductResponse),
       });
     } catch (error) {
       return next(new ErrorHandler(error.message, 500));

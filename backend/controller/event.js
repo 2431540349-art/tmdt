@@ -3,21 +3,74 @@ const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const { upload } = require("../multer");
 const Shop = require("../model/shop");
 const Product = require("../model/product");
-const Category = require("../model/category");
+const Event = require("../model/event");
 const Order = require("../model/order");
 const ErrorHandler = require("../utils/ErrorHandler");
 const { isSeller, isAdmin, isAuthenticated } = require("../middleware/auth");
 const { deleteImages, uploadImages } = require("../utils/cloudinaryStorage");
 
 const router = express.Router();
+const shopFields = "name avatar email description address phoneNumber role createdAt";
 
-const toEventResponse = (product) => {
-  const event = product.toObject ? product.toObject() : product;
+const populateEventProduct = (query, options = {}) =>
+  query.populate({
+    path: "productId",
+    select: "-reviews",
+    populate: { path: "shopId", select: shopFields },
+    ...options,
+  });
+
+const toEventResponse = (eventDocument, populatedProduct) => {
+  const event = eventDocument.toObject
+    ? eventDocument.toObject()
+    : eventDocument;
+  const product = populatedProduct || event.productId;
+  if (!product || !product._id) return null;
+
+  const productData = product.toObject ? product.toObject() : product;
+  const shop =
+    productData.shopId &&
+    productData.shopId._id &&
+    typeof productData.shopId.name === "string"
+      ? productData.shopId
+      : undefined;
+  const shopId = shop ? shop._id : event.shopId || productData.shopId;
+  delete productData.shop;
+
   return {
-    ...event,
-    start_Date: event.eventDetails?.start_Date,
-    Finish_Date: event.eventDetails?.Finish_Date,
-    status: event.eventDetails?.status || "Running",
+    ...productData,
+    _id: event._id,
+    productId: productData._id,
+    type: "event",
+    name:
+      event.customName ||
+      (event.addPrefixToName
+        ? `[${event.eventName}] ${productData.name}`
+        : productData.name),
+    originalPrice: productData.originalPrice ?? productData.discountPrice,
+    discountPrice: event.discountPrice,
+    stock: event.stock,
+    sold_out: event.sold_out || 0,
+    images: [
+      ...new Set([
+        ...(event.bannerImages || []),
+        ...(productData.images || []),
+      ]),
+    ],
+    eventName: event.eventName,
+    eventDescription: event.description,
+    start_Date: event.start_Date,
+    Finish_Date: event.Finish_Date,
+    customName: event.customName,
+    addPrefixToName: event.addPrefixToName !== false,
+    bannerImages: event.bannerImages || [],
+    eventStatus: event.eventStatus || "Running",
+    status: event.eventStatus || "Running",
+    shopId,
+    ...(shop ? { shop } : {}),
+    reviews: event.reviews || [],
+    ratings: event.ratings,
+    createdAt: event.createdAt,
   };
 };
 
@@ -31,55 +84,67 @@ router.post(
       return next(new ErrorHandler("Shop Id is invalid!", 400));
     }
 
-    const { name, description, categoryId, category, start_Date, Finish_Date } =
-      req.body;
+    const {
+      productId,
+      eventName,
+      name,
+      description,
+      customName,
+      addPrefixToName,
+      discountPrice,
+      stock,
+      start_Date,
+      Finish_Date,
+    } = req.body;
     const startDate = new Date(start_Date);
     const finishDate = new Date(Finish_Date);
     if (
-      !name ||
-      !description ||
+      !productId ||
+      !(eventName || name) ||
+      !discountPrice ||
+      stock === undefined ||
       Number.isNaN(startDate.getTime()) ||
       Number.isNaN(finishDate.getTime()) ||
       finishDate <= startDate
     ) {
-      return next(new ErrorHandler("Event name, description, and valid dates are required", 400));
+      return next(
+        new ErrorHandler(
+          "Event name, product, prices, stock, and valid dates are required",
+          400
+        )
+      );
     }
 
-    let categoryDoc;
-    if (categoryId) {
-      categoryDoc = await Category.findOne({
-        _id: categoryId,
-        status: "Active",
-      });
-      if (!categoryDoc) {
-        return next(new ErrorHandler("Category is invalid or inactive", 400));
-      }
-    } else if (category) {
-      categoryDoc = await Category.findOne({ name: category, status: "Active" });
-    }
-    if (!categoryDoc && !category) {
-      return next(new ErrorHandler("Category is required", 400));
+    const product = await Product.findOne({
+      _id: productId,
+      shopId: shop._id,
+      type: "normal",
+    }).populate({ path: "shopId", select: shopFields });
+    if (!product) {
+      return next(new ErrorHandler("Product not found in this shop", 404));
     }
 
     const images = await uploadImages(
       req.files || [],
       `events/${shop._id}`
     );
-    let product;
+    let event;
     try {
-      product = await Product.create({
-        ...req.body,
-        type: "event",
-        category: categoryDoc?.name || category,
-        categoryId: categoryDoc?._id,
-        eventDetails: {
-          start_Date: startDate,
-          Finish_Date: finishDate,
-          status: "Running",
-        },
-        images,
+      event = await Event.create({
+        eventName: eventName || name,
+        description,
+        productId: product._id,
+        customName: customName || undefined,
+        addPrefixToName:
+          addPrefixToName !== false && addPrefixToName !== "false",
+        discountPrice,
+        stock,
+        start_Date: startDate,
+        Finish_Date: finishDate,
+        eventStatus: "Running",
+        status: "Active",
         shopId: shop._id,
-        shop,
+        bannerImages: images,
       });
     } catch (error) {
       try {
@@ -90,8 +155,12 @@ router.post(
       throw error;
     }
 
-    const event = toEventResponse(product);
-    res.status(201).json({ success: true, event, product });
+    const responseEvent = toEventResponse(event, product);
+    res.status(201).json({
+      success: true,
+      event: responseEvent,
+      product: responseEvent,
+    });
   })
 );
 
@@ -105,7 +174,14 @@ router.post(
       return next(new ErrorHandler("Shop không tồn tại!", 400));
     }
 
-    let { eventName, description, start_Date, Finish_Date, items } = req.body;
+    let {
+      eventName,
+      description,
+      start_Date,
+      Finish_Date,
+      addPrefixToName,
+      items,
+    } = req.body;
 
     if (typeof items === "string") {
       try {
@@ -148,17 +224,12 @@ router.post(
       const originalProduct = await Product.findOne({
         _id: item.productId,
         shopId: shop._id,
-      });
+        type: "normal",
+      }).populate({ path: "shopId", select: shopFields });
 
       if (!originalProduct) {
         continue;
       }
-
-      const originalPriceVal =
-        Number(item.originalPrice) ||
-        Number(originalProduct.originalPrice) ||
-        Number(originalProduct.discountPrice) ||
-        0;
 
       const discountPriceVal = Number(item.discountPrice);
 
@@ -171,53 +242,32 @@ router.post(
           ? Number(item.stock)
           : originalProduct.stock;
 
-      const eventImages =
-        bannerImages.length > 0
-          ? [...bannerImages, ...(originalProduct.images || [])]
-          : originalProduct.images || [];
-
-      const customEventName = item.customName && item.customName.trim()
-        ? item.customName.trim()
-        : eventName && eventName.trim()
-        ? `[${eventName.trim()}] ${originalProduct.name}`
-        : originalProduct.name;
-
-      const eventProduct = await Product.create({
-        name: customEventName,
-        description:
-          item.description ||
-          originalProduct.description ||
-          description ||
-          "Sản phẩm tham gia sự kiện khuyến mãi Flash Sale",
-        category: originalProduct.category,
-        categoryId: originalProduct.categoryId,
-        tags: originalProduct.tags || "sale,event",
-        originalPrice: originalPriceVal,
+      const event = await Event.create({
+        eventName: eventName?.trim() || "Chương trình Flash Sale",
+        description: description?.trim() || "",
+        start_Date: startDate,
+        Finish_Date: finishDate,
+        eventStatus: "Running",
+        productId: originalProduct._id,
+        customName: item.customName?.trim() || undefined,
+        addPrefixToName: addPrefixToName !== false && addPrefixToName !== "false",
         discountPrice: discountPriceVal,
         stock: stockVal,
-        images: eventImages,
-        brand: originalProduct.brand,
-        warranty: originalProduct.warranty,
-        origin: originalProduct.origin,
-        highlights: originalProduct.highlights,
-        specifications: originalProduct.specifications,
-        attributes: originalProduct.attributes || [],
+        sold_out: 0,
+        bannerImages,
         shopId: shop._id,
-        shop: originalProduct.shop || shop,
-        type: "event",
-        originalProductId: originalProduct._id,
-        eventDetails: {
-          eventName: eventName?.trim() || "Chương trình Flash Sale",
-          start_Date: startDate,
-          Finish_Date: finishDate,
-          status: "Running",
-        },
+        status: "Active",
       });
 
-      createdEvents.push(toEventResponse(eventProduct));
+      createdEvents.push(toEventResponse(event, originalProduct));
     }
 
     if (createdEvents.length === 0) {
+      try {
+        await deleteImages(bannerImages);
+      } catch (error) {
+        console.error("Cloudinary event image cleanup failed:", error.message);
+      }
       return next(
         new ErrorHandler(
           "Không thể tạo sự kiện! Vui lòng kiểm tra lại sản phẩm và giá khuyến mãi.",
@@ -238,23 +288,34 @@ router.post(
 router.get(
   "/get-all-events",
   catchAsyncErrors(async (_req, res) => {
-    const products = await Product.find({
-      type: "event",
-      status: "Active",
-      "eventDetails.status": "Running",
-    }).sort({ createdAt: -1 });
-    res.status(200).json({ success: true, events: products.map(toEventResponse) });
+    const populatedEvents = await populateEventProduct(
+      Event.find({
+        status: "Active",
+        eventStatus: "Running",
+      }).sort({ createdAt: -1 }),
+      { match: { status: "Active" } }
+    );
+    res.status(200).json({
+      success: true,
+      events: populatedEvents
+        .map((event) => toEventResponse(event))
+        .filter(Boolean),
+    });
   })
 );
 
 router.get(
   "/get-all-events/:id",
   catchAsyncErrors(async (req, res) => {
-    const products = await Product.find({
-      type: "event",
-      shopId: req.params.id,
-    }).sort({ createdAt: -1 });
-    res.status(200).json({ success: true, events: products.map(toEventResponse) });
+    const events = await populateEventProduct(
+      Event.find({
+        shopId: req.params.id,
+      }).sort({ createdAt: -1 })
+    );
+    res.status(200).json({
+      success: true,
+      events: events.map((event) => toEventResponse(event)).filter(Boolean),
+    });
   })
 );
 
@@ -262,16 +323,21 @@ router.delete(
   "/delete-shop-event/:id",
   isSeller,
   catchAsyncErrors(async (req, res, next) => {
-    const event = await Product.findOneAndDelete({
+    const event = await Event.findOneAndDelete({
       _id: req.params.id,
-      type: "event",
       shopId: req.seller._id,
     });
     if (!event) {
       return next(new ErrorHandler("Event not found with this id!", 404));
     }
     try {
-      await deleteImages(event.images || []);
+      const bannerImages = event.bannerImages || [];
+      const imagesStillUsed = await Event.distinct("bannerImages", {
+        bannerImages: { $in: bannerImages },
+      });
+      await deleteImages(
+        bannerImages.filter((image) => !imagesStillUsed.includes(image))
+      );
     } catch (error) {
       console.error("Cloudinary event image cleanup failed:", error.message);
     }
@@ -284,10 +350,13 @@ router.get(
   isAuthenticated,
   isAdmin("Admin"),
   catchAsyncErrors(async (_req, res) => {
-    const products = await Product.find({ type: "event" }).sort({
-      createdAt: -1,
+    const events = await populateEventProduct(
+      Event.find().sort({ createdAt: -1 })
+    );
+    res.status(200).json({
+      success: true,
+      events: events.map((event) => toEventResponse(event)).filter(Boolean),
     });
-    res.status(200).json({ success: true, events: products.map(toEventResponse) });
   })
 );
 
@@ -296,12 +365,12 @@ router.put(
   isAuthenticated,
   catchAsyncErrors(async (req, res, next) => {
     const { user, rating, comment, productId, orderId } = req.body;
-    const product = await Product.findOne({ _id: productId, type: "event" });
-    if (!product) {
-      return next(new ErrorHandler("Event product not found", 404));
+    const event = await Event.findById(productId);
+    if (!event) {
+      return next(new ErrorHandler("Event not found", 404));
     }
 
-    const existingReview = product.reviews.find(
+    const existingReview = event.reviews.find(
       (review) => String(review.user?._id) === String(req.user._id)
     );
     if (existingReview) {
@@ -309,13 +378,13 @@ router.put(
       existingReview.comment = comment;
       existingReview.user = user;
     } else {
-      product.reviews.push({ user, rating, comment, productId });
+      event.reviews.push({ user, rating, comment, productId });
     }
 
-    product.ratings =
-      product.reviews.reduce((sum, review) => sum + review.rating, 0) /
-      product.reviews.length;
-    await product.save({ validateBeforeSave: false });
+    event.ratings =
+      event.reviews.reduce((sum, review) => sum + review.rating, 0) /
+      event.reviews.length;
+    await event.save({ validateBeforeSave: false });
 
     await Order.findByIdAndUpdate(
       orderId,

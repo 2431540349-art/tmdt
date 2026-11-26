@@ -5,7 +5,10 @@ import ProductDetails from "../components/Products/ProductDetails";
 import { useParams, useSearchParams } from 'react-router-dom';
 import SuggestedProduct from "../components/Products/SuggestedProduct";
 import { useSelector } from 'react-redux';
-
+import {
+    findActiveEventForProduct,
+    mergeEventWithProduct,
+} from "../utils/eventProduct";
 
 
 const ProductDetailsPage = () => {
@@ -16,25 +19,32 @@ const ProductDetailsPage = () => {
     const [searchParams] = useSearchParams();
     const eventData = searchParams.get("isEvent");
 
-
-
-
     // const productName = name.replace(/-/g, " ");
 
     useEffect(() => {
         if (eventData !== null) {
-            const data = allEvents && allEvents.find((i) => i._id === id);
-            setData(data);
+            const event = allEvents?.find((item) => String(item._id) === id);
+            const product = allProducts?.find(
+                (item) => String(item._id) === String(event?.productId)
+            );
+            setData(event ? mergeEventWithProduct(event, product) : null);
         } else {
-            const data = allProducts && allProducts.find((i) => i._id === id);
-            setData(data);
+            const activeEvent = findActiveEventForProduct(allEvents || [], id);
+            const product = allProducts?.find(
+                (item) => String(item._id) === id
+            );
+            setData(
+                activeEvent
+                    ? mergeEventWithProduct(activeEvent, product)
+                    : product || null
+            );
         }
         /* `window.scrollTo(0, 0)` is a JavaScript method that scrolls the window to the top of the page.
         In this code, it is used inside the `useEffect` hook to scroll the window to the top whenever
         the component is rendered. This ensures that when the user navigates to the
         `ProductDetailsPage`, the page starts at the top rather than at the previous scroll position. */
         window.scrollTo(0, 0)
-    }, [allProducts, allEvents]);
+    }, [allProducts, allEvents, id, eventData]);
 
 
 
@@ -43,7 +53,7 @@ const ProductDetailsPage = () => {
             <Header />
             <ProductDetails data={data} />
             {
-                !eventData && (
+                !eventData && data?.type !== "event" && (
                     <>
                         {data && <SuggestedProduct data={data} />}
                     </>

@@ -73,6 +73,7 @@ const message = require("./controller/message");
 const conversation = require("./controller/conversation");
 const withdraw = require("./controller/withdraw");
 const category = require("./controller/category");
+const assistant = require("./controller/assistant");
 app.use("/api/v2/withdraw", withdraw);
 
 // end points
@@ -86,6 +87,7 @@ app.use("/api/v2/event", event);
 app.use("/api/v2/coupon", coupon);
 app.use("/api/v2/payment", payment);
 app.use("/api/v2/category", category);
+app.use("/api/v2/assistant", assistant);
 
 // it'for errhendel
 app.use(ErrorHandler);

@@ -24,6 +24,25 @@ const shopSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  location: {
+    type: {
+      type: String,
+      enum: ["Point"],
+    },
+    coordinates: {
+      type: [Number],
+      validate: {
+        validator: (coordinates) =>
+          coordinates.length === 2 &&
+          coordinates.every(Number.isFinite) &&
+          coordinates[0] >= -180 &&
+          coordinates[0] <= 180 &&
+          coordinates[1] >= -90 &&
+          coordinates[1] <= 90,
+        message: "Shop coordinates must be [longitude, latitude]",
+      },
+    },
+  },
   phoneNumber: {
     type: Number,
     required: true,
@@ -35,6 +54,17 @@ const shopSchema = new mongoose.Schema({
   avatar: {
     type: String,
     required: true,
+  },
+  shopImage: {
+    type: String,
+  },
+  taxCode: {
+    type: String,
+  },
+  approvalStatus: {
+    type: String,
+    enum: ["Pending", "ApprovalEmailPending", "Approved"],
+    default: "Approved",
   },
   withdrawMethod: {
     type: Object,
@@ -70,11 +100,11 @@ const shopSchema = new mongoose.Schema({
   resetPasswordTime: Date,
 });
 
+shopSchema.index({ location: "2dsphere" });
+
 // Hash password
-shopSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) {
-    next();
-  }
+shopSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
   this.password = await bcrypt.hash(this.password, 10);
 });
 

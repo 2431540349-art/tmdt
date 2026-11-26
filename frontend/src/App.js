@@ -66,6 +66,8 @@ import axios from "axios";
 import { server } from "./server";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
+import ShoppingAssistant from "./components/ShoppingAssistant/ShoppingAssistant";
+import NearbyShopsAssistant from "./components/ShoppingAssistant/NearbyShopsAssistant";
 
 const App = () => {
   const [stripeApikey, setStripeApiKey] = useState("");
@@ -374,6 +376,8 @@ const App = () => {
           }
         />
       </Routes>
+      <ShoppingAssistant />
+      <NearbyShopsAssistant />
       <ToastContainer
         position="bottom-center"
         autoClose={5000}

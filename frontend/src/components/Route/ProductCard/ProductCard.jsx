@@ -15,14 +15,30 @@ import { addToWishlist, removeFromWishlist } from '../../../redux/actions/wishli
 import { addTocart } from '../../../redux/actions/cart';
 import { toast } from 'react-toastify';
 import Ratings from "../../Products/Ratings";
+import {
+    findActiveEventForProduct,
+    getDiscountPercent,
+    mergeEventWithProduct,
+} from "../../../utils/eventProduct";
 
 const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) => {
     const { wishlist } = useSelector((state) => state.wishlist);
     const { cart } = useSelector((state) => state.cart);
+    const { allEvents = [], events: shopEvents = [] } = useSelector(
+        (state) => state.events || {}
+    );
     const [click, setClick] = useState(false);
     const [open, setOpen] = useState(false);
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const eventOffers = [...shopEvents, ...allEvents];
+    const activeEvent = !isEvent && data?._id
+        ? findActiveEventForProduct(eventOffers, data._id)
+        : null;
+    const cardData = activeEvent
+        ? mergeEventWithProduct(activeEvent, data)
+        : data;
+    const isEventItem = Boolean(isEvent || activeEvent || data?.type === "event");
 
     const getImageUrl = (img) => {
         if (!img) return "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
@@ -37,12 +53,12 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
     };
 
     useEffect(() => {
-        if (wishlist && wishlist.find((i) => i._id === data._id)) {
+        if (wishlist && wishlist.find((i) => i._id === cardData._id)) {
             setClick(true);
         } else {
             setClick(false);
         }
-    }, [wishlist]);
+    }, [wishlist, cardData._id]);
 
     const removeFromWishlistHandler = (data) => {
         setClick(!click);
@@ -60,10 +76,10 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
         if (isItemExists) {
             toast.error("Sản phẩm đã có trong giỏ hàng!");
         } else {
-            if (data.stock < 1) {
+            if (cardData.stock < 1) {
                 toast.error("Sản phẩm hiện đã hết hàng!");
             } else {
-                const cartData = { ...data, qty: 1 };
+                const cartData = { ...cardData, qty: 1 };
                 dispatch(addTocart(cartData));
                 toast.success("Thêm vào giỏ hàng thành công!");
             }
@@ -73,24 +89,21 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
     const handleBuyNow = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (data.stock < 1) {
+        if (cardData.stock < 1) {
             toast.error("Sản phẩm hiện đã hết hàng!");
             return;
         }
-        const cartData = { ...data, qty: 1 };
+        const cartData = { ...cardData, qty: 1 };
         dispatch(addTocart(cartData));
         toast.success("Chuyển đến trang thanh toán...");
         navigate("/checkout");
     };
 
-    const price = data.discountPrice || data.originalPrice;
-    const discountPercent =
-        data.originalPrice && data.originalPrice > price
-            ? Math.round(((data.originalPrice - price) / data.originalPrice) * 100)
-            : null;
+    const price = cardData.discountPrice || cardData.originalPrice;
+    const discountPercent = getDiscountPercent(cardData) || null;
 
-    const soldCount = data.sold_out || 12;
-    const totalStock = (data.stock || 20) + soldCount;
+    const soldCount = cardData.sold_out || 12;
+    const totalStock = (cardData.stock || 20) + soldCount;
     const progressPercent = Math.min(Math.round((soldCount / totalStock) * 100), 95);
 
     return (
@@ -115,25 +128,25 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
                 <div className='absolute right-2 top-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20'>
                     {click ? (
                         <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
-                            <AiFillHeart size={18} className="cursor-pointer" onClick={() => removeFromWishlistHandler(data)} color="red" title='Bỏ yêu thích' />
+                            <AiFillHeart size={18} className="cursor-pointer" onClick={() => removeFromWishlistHandler(cardData)} color="red" title='Bỏ yêu thích' />
                         </div>
                     ) : (
                         <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
-                            <AiOutlineHeart size={18} className="cursor-pointer" onClick={() => addToWishlistHandler(data)} color="#333" title='Thêm yêu thích' />
+                            <AiOutlineHeart size={18} className="cursor-pointer" onClick={() => addToWishlistHandler(cardData)} color="#333" title='Thêm yêu thích' />
                         </div>
                     )}
                     <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
                         <AiOutlineEye size={18} className="cursor-pointer" onClick={() => setOpen(!open)} color="#333" title='Xem nhanh' />
                     </div>
                     <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
-                        <AiOutlineShoppingCart size={18} className="cursor-pointer" onClick={() => addToCartHandler(data._id)} color="#ee4d2d" title='Thêm giỏ hàng' />
+                        <AiOutlineShoppingCart size={18} className="cursor-pointer" onClick={() => addToCartHandler(cardData._id)} color="#ee4d2d" title='Thêm giỏ hàng' />
                     </div>
                 </div>
 
-                <Link to={`${isEvent === true ? `/product/${data._id}?isEvent=true` : `/product/${data._id}`}`} className="w-full relative pt-[90%] bg-gray-50 flex items-center justify-center overflow-hidden">
+                <Link to={`${isEventItem ? `/product/${cardData._id}?isEvent=true` : `/product/${cardData._id}`}`} className="w-full relative pt-[90%] bg-gray-50 flex items-center justify-center overflow-hidden">
                     <img
-                        src={getImageUrl(data.images && data.images[0])}
-                        alt={data.name}
+                        src={getImageUrl(cardData.images && cardData.images[0])}
+                        alt={cardData.name}
                         className='absolute top-0 left-0 w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-105'
                         onError={(e) => {
                             e.target.src = "https://cdn-icons-png.flaticon.com/512/3737/3737372.png";
@@ -143,20 +156,20 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
 
                 <div className='p-3 flex flex-col flex-1 justify-between bg-white'>
                     <div>
-                        <Link to={`${isEvent === true ? `/product/${data._id}?isEvent=true` : `/product/${data._id}`}`}>
+                        <Link to={`${isEventItem ? `/product/${cardData._id}?isEvent=true` : `/product/${cardData._id}`}`}>
                             <h4 className='text-xs font-semibold text-gray-800 line-clamp-2 h-[36px] leading-4 hover:text-[#ee4d2d] transition-colors mb-1'>
-                                {data.name}
+                                {cardData.name}
                             </h4>
                         </Link>
 
                         {/* Extra Badge Tags */}
                         <div className="flex items-center gap-1 my-1 flex-wrap">
                             <span className="text-[9px] bg-orange-50 text-[#ee4d2d] border border-orange-200 px-1 rounded font-medium">
-                                {data.category || "Chính hãng"}
+                                {cardData.category || "Chính hãng"}
                             </span>
-                            {data.brand && (
+                            {cardData.brand && (
                                 <span className="text-[9px] bg-gray-100 text-gray-600 px-1 rounded">
-                                    {data.brand}
+                                    {cardData.brand}
                                 </span>
                             )}
                         </div>
@@ -165,7 +178,7 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
                     <div className="mt-2">
                         {/* Rating & Sold count */}
                         <div className='flex items-center justify-between text-[11px] text-gray-500 mb-1'>
-                            <Ratings rating={data?.ratings || 5} />
+                            <Ratings rating={cardData?.ratings || 5} />
                             <span className="font-medium">Đã bán {soldCount}</span>
                         </div>
 
@@ -175,9 +188,9 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
                                 <h5 className='text-sm sm:text-base text-[#ee4d2d] font-medium'>
                                     {price ? Number(price).toLocaleString("vi-VN") : 0} ₫
                                 </h5>
-                                {data.originalPrice && data.originalPrice > price ? (
+                                {cardData.originalPrice && cardData.originalPrice > price ? (
                                     <h4 className='text-[11px] text-gray-400 line-through font-normal'>
-                                        {Number(data.originalPrice).toLocaleString("vi-VN")} ₫
+                                        {Number(cardData.originalPrice).toLocaleString("vi-VN")} ₫
                                     </h4>
                                 ) : null}
                             </div>
@@ -208,7 +221,7 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
                     </div>
                 </div>
 
-                {open ? <ProductDetailsCard setOpen={setOpen} data={data} /> : null}
+                {open ? <ProductDetailsCard setOpen={setOpen} data={cardData} /> : null}
             </div>
         </>
     );

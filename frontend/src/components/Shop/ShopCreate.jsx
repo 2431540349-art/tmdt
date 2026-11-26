@@ -16,6 +16,8 @@ const ShopCreate = () => {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [address, setAddress] = useState("");
   const [avatar, setAvatar] = useState(null);
+  const [shopImage, setShopImage] = useState(null);
+  const [taxCode, setTaxCode] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
 
@@ -26,30 +28,38 @@ const ShopCreate = () => {
       toast.error("Vui lòng tải lên logo / ảnh đại diện cho Cửa hàng!");
       return;
     }
+    if (!shopImage) {
+      toast.error("Vui lòng tải lên hình ảnh cửa hàng để admin xác minh!");
+      return;
+    }
 
     const config = { headers: { "Content-Type": "multipart/form-data" } };
     const newForm = new FormData();
     newForm.append("file", avatar);
+    newForm.append("shopImage", shopImage);
     newForm.append("name", name);
     newForm.append("email", email);
     newForm.append("password", password);
     newForm.append("address", address);
     newForm.append("phoneNumber", phoneNumber);
+    newForm.append("taxCode", taxCode);
 
     axios
       .post(`${server}/shop/create-shop`, newForm, config)
       .then((res) => {
-        toast.success(res.data.message || "Đăng ký Shop thành công! Vui lòng đăng nhập.");
+        toast.success(res.data.message);
         setName("");
         setEmail("");
         setPassword("");
         setAvatar(null);
+        setShopImage(null);
+        setTaxCode("");
         setAddress("");
         setPhoneNumber("");
 
         setTimeout(() => {
           navigate("/shop-login");
-        }, 1500);
+        }, 2500);
       })
       .catch((error) => {
         toast.error(getErrorMessage(error));
@@ -181,6 +191,22 @@ const ShopCreate = () => {
                     />
                 </div>
 
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Mã số thuế *
+                  </label>
+                  <input
+                    type="text"
+                    name="taxCode"
+                    required
+                    maxLength={30}
+                    value={taxCode}
+                    onChange={(e) => setTaxCode(e.target.value)}
+                    placeholder="Nhập mã số thuế của hộ kinh doanh/doanh nghiệp"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-sm text-sm placeholder-gray-400 focus:outline-none focus:border-gray-500 focus:ring-1 focus:ring-gray-400 transition"
+                  />
+                </div>
+
                 {/* Password */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -243,6 +269,46 @@ const ShopCreate = () => {
                       />
                     </label>
                   </div>
+                </div>
+
+                <div className="pt-1">
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Hình ảnh cửa hàng để xác minh *
+                  </label>
+                  <div className="flex items-center gap-3 bg-gray-50 p-2 rounded-sm border border-dashed border-gray-300">
+                    <div className="w-16 h-12 rounded overflow-hidden bg-gray-200 border border-gray-300 flex items-center justify-center shrink-0">
+                      {shopImage ? (
+                        <img
+                          src={URL.createObjectURL(shopImage)}
+                          alt="Ảnh cửa hàng"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <FaStore className="text-gray-400" />
+                      )}
+                    </div>
+                    <label
+                      htmlFor="shop-image-input"
+                      className="flex-1 cursor-pointer bg-white border border-gray-300 hover:bg-gray-100 px-3 py-1.5 rounded text-xs font-medium text-gray-700 text-center shadow-2xs transition"
+                    >
+                      <span>
+                        {shopImage
+                          ? shopImage.name
+                          : "Tải ảnh mặt tiền hoặc không gian cửa hàng"}
+                      </span>
+                      <input
+                        type="file"
+                        name="shopImage"
+                        id="shop-image-input"
+                        accept=".jpg,.jpeg,.png,.webp"
+                        onChange={(e) => setShopImage(e.target.files[0] || null)}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-[10px] text-gray-500 mt-1">
+                    Ảnh sẽ được lưu trên Cloudinary và chỉ dùng cho quá trình xét duyệt.
+                  </p>
                 </div>
 
                 {/* Submit Button */}

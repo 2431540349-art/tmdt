@@ -189,6 +189,7 @@ STAP-2
 cd frontend
 npm install
 npm start
+
 STAP-3
 cd backend
 npm install
@@ -214,3 +215,22 @@ npm install
 tạo một .envtệp
 PORT = 4000
 npm start
+
+## Trợ lý mua sắm AI với Gemini
+
+Trợ lý gửi câu hỏi cùng một danh sách giới hạn sản phẩm đang hoạt động/còn hàng và giá sự kiện hiện tại đến Gemini API. Gemini không truy cập MongoDB; mã sản phẩm trả về được kiểm tra với danh sách ứng viên, còn giá và tồn kho trên giao diện luôn lấy từ backend.
+
+1. Thêm các dòng trong `backend/config/.env.example` vào `backend/config/.env` hiện có; không ghi đè các biến cấu hình khác.
+2. Điền API key của bạn vào `GEMINI_API_KEY` trong `backend/config/.env`. Không thêm key vào frontend hoặc commit file `.env`.
+3. Có thể chọn model và thời gian chờ bằng `GEMINI_MODEL` và `GEMINI_TIMEOUT_MS`. Mặc định là `gemini-3.8-flash` và 60 giây.
+4. Khởi động lại backend. Trợ lý gọi Gemini khi khách gửi câu hỏi; backend không cần cài thêm thư viện AI.
+
+## Trợ lý tìm shop gần bạn
+
+Khách có thể chủ động chia sẻ GPS hoặc nhập địa chỉ để tìm tối đa 10 shop gần nhất trong bán kính 5–200 km. Kết quả có khoảng cách, trang shop và liên kết chỉ đường. Khi Gemini API không sẵn sàng, danh sách gần nhất vẫn hiển thị và giao diện báo rõ AI đang tạm lỗi.
+
+- Người bán cần vào **Cài đặt cửa hàng**, ghim đúng vị trí trên bản đồ rồi lưu thông tin. Shop chưa có tọa độ sẽ không xuất hiện trong tìm kiếm khoảng cách.
+- Tọa độ được lưu trong trường GeoJSON `location` của shop; backend dùng chỉ mục `2dsphere` để tìm shop gần nhất.
+- Nếu khách nhập địa chỉ, backend gửi địa chỉ đó đến Nominatim/OpenStreetMap để đổi thành tọa độ. Tọa độ GPS của khách chỉ gửi đến backend để tìm shop, không gửi cho Gemini. Gemini nhận nhu cầu tìm kiếm và tên, mô tả, địa chỉ, khoảng cách của các shop ứng viên để tạo tư vấn.
+- Dữ liệu bản đồ nền dùng OpenStreetMap và có attribution trong giao diện. Geocoding được cache và giới hạn tối thiểu khoảng một yêu cầu/giây; không dùng luồng này cho autocomplete hoặc bulk geocoding. Điền `NOMINATIM_USER_AGENT` trong `backend/config/.env` với tên ứng dụng và email liên hệ, theo `.env.example`.
+- Vị trí của shop hiện có cần được người bán ghim một lần trong trang cài đặt; không có migration nào chạy tự động trên dữ liệu shop.

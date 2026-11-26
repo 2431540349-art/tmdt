@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
-import styles from '../../../styles/styles';
 import ProductCard from '../ProductCard/ProductCard';
+import {
+  getDiscountPercent,
+  isEventActiveNow,
+  mergeEventWithProduct,
+} from "../../../utils/eventProduct";
 
 const SuggestedProducts = () => {
   const { allProducts } = useSelector((state) => state.products);
+  const { allEvents = [] } = useSelector((state) => state.events || {});
   const [activeTab, setActiveTab] = useState(0);
   const [visibleCount, setVisibleCount] = useState(10);
 
@@ -18,13 +23,40 @@ const SuggestedProducts = () => {
   const getFilteredList = () => {
     if (!allProducts) return [];
     const list = [...allProducts];
+    const activeEventsByProductId = new Map();
+    allEvents.forEach((event) => {
+      const productId = String(event.productId);
+      if (
+        isEventActiveNow(event) &&
+        !activeEventsByProductId.has(productId)
+      ) {
+        activeEventsByProductId.set(productId, event);
+      }
+    });
+
+    const discountPercentFor = (product) => {
+      const event = activeEventsByProductId.get(String(product._id));
+      const effectiveProduct = event
+        ? mergeEventWithProduct(event, product)
+        : product;
+      return getDiscountPercent(effectiveProduct);
+    };
+
     if (activeTab === 1) {
       // Sort by sold out
       return list.sort((a, b) => (b.sold_out || 0) - (a.sold_out || 0));
     }
     if (activeTab === 2) {
-      // Sort by highest discount
-      return list.sort((a, b) => (b.originalPrice || 0) - (a.originalPrice || 0));
+      const discounts = new Map(
+        list.map((product) => [
+          String(product._id),
+          discountPercentFor(product),
+        ])
+      );
+      return list.sort(
+        (a, b) =>
+          discounts.get(String(b._id)) - discounts.get(String(a._id))
+      );
     }
     if (activeTab === 3) {
       // Sort by newest

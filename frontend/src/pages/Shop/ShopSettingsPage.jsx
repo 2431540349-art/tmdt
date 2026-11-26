@@ -5,7 +5,7 @@ import DashboardSideBar from "../../components/Shop/Layout/DashboardSideBar";
 
 const ShopSettingsPage = () => {
     return (
-        <div>
+        <div className="bg-[#f5f5f5] min-h-screen">
             <DashboardHeader />
             <div className="flex justify-between w-full">
                 <div className="w-[80px] 800px:w-[330px] shrink-0">

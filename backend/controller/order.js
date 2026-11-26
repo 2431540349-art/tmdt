@@ -6,6 +6,7 @@ const { isAuthenticated, isSeller, isAdmin } = require("../middleware/auth");
 const Order = require("../model/order");
 const Shop = require("../model/shop");
 const Product = require("../model/product");
+const Event = require("../model/event");
 
 // create new order
 router.post(
@@ -101,9 +102,9 @@ router.put(
         return next(new ErrorHandler("Order not found with this id", 400));
       }
       if (req.body.status === "Transferred to delivery partner") {
-        order.cart.forEach(async (o) => {
-          await updateOrder(o._id, o.qty);
-        });
+        for (const item of order.cart) {
+          await updateOrder(item._id, item.qty);
+        }
       }
 
       order.status = req.body.status;
@@ -123,12 +124,15 @@ router.put(
       });
 
       async function updateOrder(id, qty) {
-        const product = await Product.findById(id);
+        const item = (await Event.findById(id)) || (await Product.findById(id));
+        if (!item) {
+          throw new Error(`Order item not found: ${id}`);
+        }
 
-        product.stock -= qty;
-        product.sold_out += qty;
+        item.stock -= qty;
+        item.sold_out += qty;
 
-        await product.save({ validateBeforeSave: false });
+        await item.save({ validateBeforeSave: false });
       }
 
       async function updateSellerInfo(amount) {
@@ -186,24 +190,27 @@ router.put(
 
       await order.save();
 
+      if (req.body.status === "Refund Success") {
+        for (const item of order.cart) {
+          await updateOrder(item._id, item.qty);
+        }
+      }
+
       res.status(200).json({
         success: true,
         message: "Order Refund successfull!",
       });
 
-      if (req.body.status === "Refund Success") {
-        order.cart.forEach(async (o) => {
-          await updateOrder(o._id, o.qty);
-        });
-      }
-
       async function updateOrder(id, qty) {
-        const product = await Product.findById(id);
+        const item = (await Event.findById(id)) || (await Product.findById(id));
+        if (!item) {
+          throw new Error(`Order item not found: ${id}`);
+        }
 
-        product.stock += qty;
-        product.sold_out -= qty;
+        item.stock += qty;
+        item.sold_out -= qty;
 
-        await product.save({ validateBeforeSave: false });
+        await item.save({ validateBeforeSave: false });
       }
     } catch (error) {
       return next(new ErrorHandler(error.message, 500));

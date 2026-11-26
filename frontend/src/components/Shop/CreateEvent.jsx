@@ -333,22 +333,11 @@ const CreateEvent = () => {
         );
       }
 
-      let formattedCustomName = config.customName?.trim();
-      if (!formattedCustomName) {
-        if (addPrefixToName && eventName.trim()) {
-          formattedCustomName = `[${eventName.trim()}] ${prod.name}`;
-        } else {
-          formattedCustomName = prod.name;
-        }
-      }
-
       itemsPayload.push({
         productId,
-        customName: formattedCustomName,
-        originalPrice: config.originalPrice,
+        customName: config.customName?.trim() || "",
         discountPrice: config.discountPrice,
         stock: config.stock,
-        description: prod.description,
       });
     }
 
@@ -362,6 +351,7 @@ const CreateEvent = () => {
       formData.append("description", description.trim() || eventName.trim());
       formData.append("start_Date", startDate.toISOString());
       formData.append("Finish_Date", endDate.toISOString());
+      formData.append("addPrefixToName", String(addPrefixToName));
       formData.append("items", JSON.stringify(itemsPayload));
 
       dispatch(createEventFromProducts(formData));
@@ -371,6 +361,7 @@ const CreateEvent = () => {
         description: description.trim() || eventName.trim(),
         start_Date: startDate.toISOString(),
         Finish_Date: endDate.toISOString(),
+        addPrefixToName,
         items: itemsPayload,
       };
 

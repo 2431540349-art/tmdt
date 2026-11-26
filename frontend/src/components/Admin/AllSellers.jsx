@@ -6,7 +6,7 @@ import { Button } from "@material-ui/core";
 import styles from "../../styles/styles";
 import { RxCross1 } from "../../Assests/phosphorIcons";
 import axios from "axios";
-import { server } from "../../server";
+import { getErrorMessage, server } from "../../server";
 import { toast } from "react-toastify";
 import { getAllSellers } from "../../redux/actions/sellers";
 import { Link } from "react-router-dom";
@@ -16,6 +16,9 @@ const AllSellers = () => {
   const { sellers } = useSelector((state) => state.seller);
   const [open, setOpen] = useState(false);
   const [userId, setUserId] = useState("");
+  const [reviewSeller, setReviewSeller] = useState(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [approving, setApproving] = useState(false);
 
   useEffect(() => {
     dispatch(getAllSellers());
@@ -29,6 +32,27 @@ const AllSellers = () => {
       });
 
     dispatch(getAllSellers());
+  };
+
+  const handleApprove = async () => {
+    if (!reviewSeller) return;
+
+    setApproving(true);
+    try {
+      const { data } = await axios.put(
+        `${server}/shop/approve-seller/${reviewSeller.id}`,
+        {},
+        { withCredentials: true }
+      );
+      toast.success(data.message);
+      setReviewOpen(false);
+      setReviewSeller(null);
+      dispatch(getAllSellers());
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setApproving(false);
+    }
   };
 
   const columns = [
@@ -54,7 +78,20 @@ const AllSellers = () => {
       minWidth: 130,
       flex: 0.7,
     },
-
+    {
+      field: "taxCode",
+      headerName: "Mã số thuế",
+      type: "text",
+      minWidth: 130,
+      flex: 0.7,
+    },
+    {
+      field: "approvalStatusLabel",
+      headerName: "Trạng thái hồ sơ",
+      type: "text",
+      minWidth: 150,
+      flex: 0.8,
+    },
     {
       field: "joinedAt",
       headerName: "Ngày tham gia",
@@ -80,6 +117,24 @@ const AllSellers = () => {
           </>
         );
       },
+    },
+    {
+      field: "review",
+      flex: 1,
+      minWidth: 140,
+      headerName: "Xét duyệt hồ sơ",
+      sortable: false,
+      renderCell: (params) => (
+        <Button
+          color="primary"
+          onClick={() => {
+            setReviewSeller(params.row);
+            setReviewOpen(true);
+          }}
+        >
+          Xem / duyệt
+        </Button>
+      ),
     },
     {
       field: " ",
@@ -109,6 +164,17 @@ const AllSellers = () => {
         email: item?.email,
         joinedAt: item.createdAt.slice(0, 10),
         address: item.address,
+        phoneNumber: item.phoneNumber,
+        taxCode: item.taxCode || "Chưa cung cấp",
+        avatar: item.avatar,
+        shopImage: item.shopImage,
+        approvalStatus: item.approvalStatus || "Approved",
+        approvalStatusLabel:
+          item.approvalStatus === "Pending"
+            ? "Chờ duyệt"
+            : item.approvalStatus === "ApprovalEmailPending"
+            ? "Chờ gửi email"
+            : "Đã duyệt",
       });
     });
 
@@ -147,6 +213,88 @@ const AllSellers = () => {
                 >
                   Xác nhận
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {reviewOpen && reviewSeller && (
+          <div className="w-full fixed inset-0 z-[1000] bg-[#00000070] flex items-center justify-center p-4">
+            <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-xl p-5 sm:p-7">
+              <div className="flex items-start justify-between gap-4 border-b pb-4">
+                <div>
+                  <h3 className="text-xl font-bold text-gray-800">
+                    Xét duyệt hồ sơ cửa hàng
+                  </h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Trạng thái: {reviewSeller.approvalStatusLabel}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="text-gray-500 hover:text-gray-800"
+                  onClick={() => setReviewOpen(false)}
+                  aria-label="Đóng"
+                >
+                  <RxCross1 size={24} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 py-5">
+                <div>
+                  <h4 className="font-semibold text-gray-700 mb-2">
+                    Logo cửa hàng
+                  </h4>
+                  <img
+                    src={reviewSeller.avatar}
+                    alt={`Logo ${reviewSeller.name}`}
+                    className="w-28 h-28 rounded-full object-cover border"
+                  />
+                </div>
+                <div className="space-y-2 text-sm text-gray-700">
+                  <p><strong>Tên shop:</strong> {reviewSeller.name}</p>
+                  <p><strong>Email:</strong> {reviewSeller.email}</p>
+                  <p><strong>Số điện thoại:</strong> {reviewSeller.phoneNumber}</p>
+                  <p><strong>Địa chỉ:</strong> {reviewSeller.address}</p>
+                  <p><strong>Mã số thuế:</strong> {reviewSeller.taxCode}</p>
+                </div>
+              </div>
+
+              <div className="border-t pt-5">
+                <h4 className="font-semibold text-gray-700 mb-2">
+                  Ảnh cửa hàng / minh chứng
+                </h4>
+                {reviewSeller.shopImage ? (
+                  <a
+                    href={reviewSeller.shopImage}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Mở ảnh kích thước đầy đủ"
+                  >
+                    <img
+                      src={reviewSeller.shopImage}
+                      alt={`Ảnh xác minh ${reviewSeller.name}`}
+                      className="max-h-72 max-w-full rounded-lg border object-contain"
+                    />
+                  </a>
+                ) : (
+                  <p className="text-sm text-red-600">
+                    Hồ sơ cũ chưa có ảnh xác minh cửa hàng.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 mt-6 border-t pt-4">
+                <Button onClick={() => setReviewOpen(false)}>Đóng</Button>
+                {reviewSeller.approvalStatus !== "Approved" && (
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    disabled={approving}
+                    onClick={handleApprove}
+                  >
+                    {approving ? "Đang gửi email..." : "✓ Duyệt và gửi email"}
+                  </Button>
+                )}
               </div>
             </div>
           </div>

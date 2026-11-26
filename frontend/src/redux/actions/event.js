@@ -2,7 +2,7 @@ import axios from "axios";
 import { getErrorMessage, server } from "../../server";
 
 // create event
-export const createevent = (newForm) => async (dispatch) => {
+export const createevent = (newForm) => async (dispatch, getState) => {
   try {
     dispatch({
       type: "eventCreateRequest",
@@ -25,6 +25,14 @@ export const createevent = (newForm) => async (dispatch) => {
       type: "eventCreateSuccess",
       payload: data.event,
     });
+    const currentEvents = getState().events.allEvents || [];
+    dispatch({
+      type: "getAlleventsSuccess",
+      payload: [
+        data.event,
+        ...currentEvents.filter((event) => event._id !== data.event._id),
+      ],
+    });
   } catch (error) {
     dispatch({
       type: "eventCreateFail",
@@ -34,7 +42,10 @@ export const createevent = (newForm) => async (dispatch) => {
 };
 
 // create event from existing attached products
-export const createEventFromProducts = (eventData) => async (dispatch) => {
+export const createEventFromProducts = (eventData) => async (
+  dispatch,
+  getState
+) => {
   try {
     dispatch({
       type: "eventCreateRequest",
@@ -54,9 +65,23 @@ export const createEventFromProducts = (eventData) => async (dispatch) => {
       config
     );
 
+    const createdEvents = data.events || (data.event ? [data.event] : []);
     dispatch({
       type: "eventCreateSuccess",
-      payload: data.event || (data.events && data.events[0]),
+      payload: createdEvents[0],
+    });
+    const createdEventIds = new Set(
+      createdEvents.map((event) => String(event._id))
+    );
+    const currentEvents = getState().events.allEvents || [];
+    dispatch({
+      type: "getAlleventsSuccess",
+      payload: [
+        ...createdEvents,
+        ...currentEvents.filter(
+          (event) => !createdEventIds.has(String(event._id))
+        ),
+      ],
     });
     return data;
   } catch (error) {
