@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getErrorMessage, server } from "../../server";
+import { loadCart } from "./cart";
 
 // load user
 export const loadUser = () => async (dispatch) => {
@@ -14,7 +15,9 @@ export const loadUser = () => async (dispatch) => {
       type: "LoadUserSuccess",
       payload: data.user,
     });
+    await dispatch(loadCart());
   } catch (error) {
+    dispatch({ type: "setCart", payload: [] });
     dispatch({
       type: "LoadUserFail",
       payload: getErrorMessage(error),

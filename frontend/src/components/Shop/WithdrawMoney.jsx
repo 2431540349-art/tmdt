@@ -13,6 +13,7 @@ const WithdrawMoney = () => {
   const { seller } = useSelector((state) => state.seller);
   const [paymentMethod, setPaymentMethod] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdraws, setWithdraws] = useState([]);
   const [bankInfo, setBankInfo] = useState({
     bankName: "",
     bankCountry: "Việt Nam",
@@ -25,6 +26,14 @@ const WithdrawMoney = () => {
   useEffect(() => {
     if (seller?._id) {
       dispatch(getAllOrdersOfShop(seller._id));
+      axios
+        .get(`${server}/withdraw/get-seller-withdraws`, {
+          withCredentials: true,
+        })
+        .then((response) => setWithdraws(response.data.withdraws))
+        .catch((error) =>
+          toast.error(getErrorMessage(error) || "Không thể tải lịch sử rút tiền.")
+        );
     }
   }, [dispatch, seller]);
 
@@ -95,11 +104,12 @@ const WithdrawMoney = () => {
     }
 
     try {
-      await axios.post(
+      const { data } = await axios.post(
         `${server}/withdraw/create-withdraw-request`,
         { amount },
         { withCredentials: true }
       );
+      setWithdraws((items) => [data.withdraw, ...items]);
       toast.success("Yêu cầu rút tiền đã gửi thành công!");
       setWithdrawAmount("");
       setOpen(false);
@@ -219,6 +229,38 @@ const WithdrawMoney = () => {
             </ul>
           </div>
         </div>
+      </div>
+
+      <div className="mt-6 bg-white rounded-xl shadow-xs border border-gray-100 p-5">
+        <h4 className="font-bold text-gray-800 text-base mb-4">
+          Lịch sử rút tiền
+        </h4>
+        {withdraws.length === 0 ? (
+          <p className="text-sm text-gray-500">Chưa có yêu cầu rút tiền nào.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="text-xs text-gray-500 border-b">
+                <tr>
+                  <th className="py-2 pr-4">Ngày yêu cầu</th>
+                  <th className="py-2 pr-4">Số tiền</th>
+                  <th className="py-2">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                {withdraws.map((withdraw) => (
+                  <tr key={withdraw._id} className="border-b last:border-0">
+                    <td className="py-3 pr-4">
+                      {new Date(withdraw.createdAt).toLocaleDateString("vi-VN")}
+                    </td>
+                    <td className="py-3 pr-4">{formatVND(withdraw.amount)}</td>
+                    <td className="py-3">{withdraw.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Withdraw Modal */}

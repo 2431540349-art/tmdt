@@ -124,7 +124,7 @@ const ProductDetails = ({ data }) => {
     dispatch(addToWishlist(data));
   };
 
-  const addToCartHandler = (id) => {
+  const addToCartHandler = async (id) => {
     const isItemExists = cart && cart.find((i) => i._id === id);
 
     if (isItemExists) {
@@ -134,20 +134,22 @@ const ProductDetails = ({ data }) => {
         toast.error("Sản phẩm hiện đã hết hàng!");
       } else {
         const cartData = { ...data, qty: count };
-        dispatch(addTocart(cartData));
-        toast.success("Thêm vào giỏ hàng thành công!");
+        if (await dispatch(addTocart(cartData))) {
+          toast.success("Thêm vào giỏ hàng thành công!");
+        }
       }
     }
   };
 
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
     if (data.stock < 1) {
       toast.error("Sản phẩm hiện đã hết hàng!");
       return;
     }
     const cartData = { ...data, qty: count };
-    dispatch(addTocart(cartData));
-    navigate("/checkout");
+    if (await dispatch(addTocart(cartData))) {
+      navigate("/checkout");
+    }
   };
 
   const incrementCount = () => {
@@ -739,7 +741,12 @@ const ProductDetails = ({ data }) => {
               {/* Review List */}
               <div className="space-y-4">
                 {data.reviews && data.reviews.length > 0 ? (
-                  data.reviews.map((item, idx) => (
+                  [...data.reviews]
+                    .sort((a, b) =>
+                      String(a.user?._id || "") === String(user?._id || "") ? -1 :
+                      String(b.user?._id || "") === String(user?._id || "") ? 1 : 0
+                    )
+                    .map((item, idx) => (
                     <div key={idx} className="border-b border-gray-100 pb-4 flex gap-3">
                       <img
                         src={getImageUrl(item.user?.avatar)}
@@ -750,7 +757,14 @@ const ProductDetails = ({ data }) => {
                         }}
                       />
                       <div>
-                        <p className="text-xs font-bold text-gray-800">{item.user?.name || "Khách hàng Shopee"}</p>
+                        <p className="text-xs font-bold text-gray-800">
+                          {item.user?.name || "Khách hàng Shopee"}
+                          {String(item.user?._id || "") === String(user?._id || "") && (
+                            <span className="ml-2 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-[#ee4d2d]">
+                              Đánh giá của tôi
+                            </span>
+                          )}
+                        </p>
                         <div className="my-0.5">
                           <Ratings rating={item.rating || 5} />
                         </div>

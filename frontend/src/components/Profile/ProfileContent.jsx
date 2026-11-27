@@ -41,7 +41,13 @@ import { RxCross1 } from "../../Assests/phosphorIcons";
 import { toast } from "react-toastify";
 import axios from "axios";
 import { getAllOrdersOfUser } from "../../redux/actions/order";
+import { getAllProducts } from "../../redux/actions/product";
+import { getAllEvents } from "../../redux/actions/event";
 import { addTocart } from "../../redux/actions/cart";
+import {
+  getOrderItemOriginalPrice,
+  getOrderItemPrice,
+} from "../../utils/orderPrice";
 import UserInboxContent from "./UserInboxContent";
 import TrackOrder from "./TrackOrder";
 
@@ -568,8 +574,12 @@ const ShopeeUserOrdersList = ({ initialTab = "ALL", onOpenTrackingModal }) => {
   const reviewSubmitHandler = async () => {
     if (!selectedReviewItem) return;
     try {
+      const endpoint =
+        selectedReviewItem.type === "event"
+          ? "/event/create-new-review-event"
+          : "/product/create-new-review";
       await axios.put(
-        `${server}/product/create-new-review`,
+        `${server}${endpoint}`,
         {
           user,
           rating,
@@ -583,14 +593,17 @@ const ShopeeUserOrdersList = ({ initialTab = "ALL", onOpenTrackingModal }) => {
       setOpenReviewModal(false);
       setComment("");
       dispatch(getAllOrdersOfUser(user._id));
+      dispatch(getAllProducts());
+      dispatch(getAllEvents());
     } catch (err) {
       toast.error(getErrorMessage(err) || "Gửi đánh giá thất bại!");
     }
   };
 
-  const handleBuyAgain = (item) => {
-    dispatch(addTocart({ ...item, qty: 1 }));
-    toast.success(`Đã thêm "${item.name}" vào giỏ hàng!`);
+  const handleBuyAgain = async (item) => {
+    if (await dispatch(addTocart({ ...item, qty: 1 }))) {
+      toast.success(`Đã thêm "${item.name}" vào giỏ hàng!`);
+    }
   };
 
   const getProductImg = (img) => {
@@ -710,13 +723,13 @@ const ShopeeUserOrdersList = ({ initialTab = "ALL", onOpenTrackingModal }) => {
                           <p className="text-xs text-gray-500 mt-0.5 font-normal">x{item.qty}</p>
                         </div>
                         <div className="text-right shrink-0">
-                          {item.originalPrice && (
+                          {getOrderItemOriginalPrice(item) > getOrderItemPrice(item) && (
                             <span className="text-xs text-gray-400 line-through block font-normal">
-                              {Number(item.originalPrice).toLocaleString("vi-VN")} ₫
+                              {getOrderItemOriginalPrice(item).toLocaleString("vi-VN")} ₫
                             </span>
                           )}
                           <span className="text-xs sm:text-sm font-bold text-gray-900">
-                            {Number(item.discountPrice || item.originalPrice || 0).toLocaleString("vi-VN")} ₫
+                            {getOrderItemPrice(item).toLocaleString("vi-VN")} ₫
                           </span>
                         </div>
                       </Link>
@@ -756,11 +769,12 @@ const ShopeeUserOrdersList = ({ initialTab = "ALL", onOpenTrackingModal }) => {
                     <span>Theo dõi đơn hàng</span>
                   </button>
 
-                  {isDelivered && (
+                  {isDelivered &&
+                    order.cart?.some((item) => !item.isReviewed) && (
                     <button
                       onClick={() => {
                         setSelectedReviewItem({
-                          ...order.cart[0],
+                          ...order.cart.find((item) => !item.isReviewed),
                           orderId: order._id,
                         });
                         setOpenReviewModal(true);
@@ -817,7 +831,7 @@ const ShopeeUserOrdersList = ({ initialTab = "ALL", onOpenTrackingModal }) => {
                 <div className="flex-1 min-w-0">
                   <h5 className="font-bold text-xs text-gray-800 truncate">{selectedReviewItem?.name}</h5>
                   <p className="text-[11px] text-[#ee4d2d] font-bold mt-0.5">
-                    {Number(selectedReviewItem?.discountPrice || 0).toLocaleString("vi-VN")} ₫
+                    {getOrderItemPrice(selectedReviewItem).toLocaleString("vi-VN")} ₫
                   </p>
                 </div>
               </div>

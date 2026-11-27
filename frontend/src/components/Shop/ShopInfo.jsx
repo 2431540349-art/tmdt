@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import { getAllProductsShop } from "../../redux/actions/product";
-import { backend_url, server } from "../../server";
+import { backend_url, server, setAuthToken } from "../../server";
 import Loader from "../Layout/Loader";
 import { AiFillStar, AiOutlineMessage, AiOutlinePlus, AiOutlineShop, AiOutlineSetting, AiOutlineDashboard } from "../../Assests/phosphorIcons";
 import { toast } from "react-toastify";
@@ -36,6 +36,7 @@ const ShopInfo = ({ isOwner }) => {
             await axios.get(`${server}/shop/logout`, {
                 withCredentials: true,
             });
+            setAuthToken(null);
             toast.success("Đăng xuất Shop thành công!");
             window.location.reload();
         } catch (err) {

@@ -10,7 +10,7 @@ import {
 } from "../../Assests/phosphorIcons";
 import { TbAddressBook } from "../../Assests/phosphorIcons";
 import axios from "axios";
-import { backend_url, getErrorMessage, server } from "../../server";
+import { backend_url, getErrorMessage, server, setAuthToken } from "../../server";
 import { toast } from "react-toastify";
 import { useSelector } from "react-redux";
 
@@ -22,6 +22,7 @@ const ProfileSidebar = ({ active, setActive }) => {
     axios
       .get(`${server}/user/logout`, { withCredentials: true })
       .then((res) => {
+        setAuthToken(null);
         toast.success(res.data.message);
         window.location.reload(true);
         navigate("/login");

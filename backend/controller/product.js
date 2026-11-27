@@ -5,10 +5,16 @@ const router = express.Router();
 const Product = require("../model/product");
 const Category = require("../model/category");
 const Order = require("../model/order");
+const OrderItem = require("../model/orderItem");
 const Shop = require("../model/shop");
+const Review = require("../model/review");
 const { upload } = require("../multer");
 const ErrorHandler = require("../utils/ErrorHandler");
 const { deleteImages, uploadImages } = require("../utils/cloudinaryStorage");
+const {
+  attachProductReviews,
+  updateAverageRating,
+} = require("../utils/reviewService");
 
 const shopFields = "name avatar email description address phoneNumber role createdAt";
 
@@ -113,12 +119,12 @@ router.get(
   "/get-all-products-shop/:id",
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await populateShop(
+      const products = await attachProductReviews(await populateShop(
         Product.find({
           shopId: req.params.id,
           type: "normal",
         })
-      );
+      ));
 
       res.status(201).json({
         success: true,
@@ -293,12 +299,12 @@ router.get(
   "/get-all-products",
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await populateShop(
+      const products = await attachProductReviews(await populateShop(
         Product.find({
           type: "normal",
           status: "Active",
         }).sort({ createdAt: -1 })
-      );
+      ));
 
       res.status(201).json({
         success: true,
@@ -316,53 +322,98 @@ router.put(
   isAuthenticated,
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const { user, rating, comment, productId, orderId } = req.body;
+      const { rating, comment, productId, orderId } = req.body;
 
       const product = await Product.findOne({ _id: productId, type: "normal" });
       if (!product) {
         return next(new ErrorHandler("Product not found!", 404));
       }
-
-      const review = {
-        user,
-        rating,
-        comment,
-        productId,
-      };
-
-      const isReviewed = product.reviews.find(
-        (rev) => rev.user._id === req.user._id
-      );
-
-      if (isReviewed) {
-        product.reviews.forEach((rev) => {
-          if (rev.user._id === req.user._id) {
-            (rev.rating = rating), (rev.comment = comment), (rev.user = user);
-          }
-        });
-      } else {
-        product.reviews.push(review);
+      if (!Number.isInteger(Number(rating)) || rating < 1 || rating > 5) {
+        return next(new ErrorHandler("Rating must be between 1 and 5.", 400));
+      }
+      const [ownedOrder, purchasedItem] = await Promise.all([
+        Order.exists({ _id: orderId, "user._id": req.user._id }),
+        OrderItem.exists({
+          orderId,
+          itemId: productId,
+          itemType: "Product",
+        }),
+      ]);
+      const legacyPurchase = ownedOrder
+        ? await Order.exists({
+            _id: orderId,
+            "user._id": req.user._id,
+            "cart._id": productId,
+          })
+        : false;
+      if (!ownedOrder || (!purchasedItem && !legacyPurchase)) {
+        return next(new ErrorHandler("Purchased product not found in order.", 404));
       }
 
-      let avg = 0;
+      const existingReview = await Review.findOne({
+        userId: req.user._id,
+        productId: product._id,
+      }).select("_id");
+      if (existingReview) {
+        return next(new ErrorHandler("Bạn đã đánh giá sản phẩm này rồi.", 409));
+      }
 
-      product.reviews.forEach((rev) => {
-        avg += rev.rating;
-      });
+      const reviewedItem = purchasedItem
+        ? await OrderItem.findOne({
+            orderId,
+            itemId: productId,
+            itemType: "Product",
+            isReviewed: true,
+          }).select("_id")
+        : null;
+      if (reviewedItem) {
+        return next(new ErrorHandler("Sản phẩm trong đơn hàng đã được đánh giá.", 409));
+      }
 
-      product.ratings = avg / product.reviews.length;
-
-      await product.save({ validateBeforeSave: false });
-
-      await Order.findByIdAndUpdate(
-        orderId,
-        { $set: { "cart.$[elem].isReviewed": true } },
-        { arrayFilters: [{ "elem._id": productId }], new: true }
+      const review = await Review.findOneAndUpdate(
+        { userId: req.user._id, productId: product._id },
+        {
+          $set: {
+            userId: req.user._id,
+            user: {
+              _id: req.user._id,
+              name: req.user.name,
+              avatar: req.user.avatar,
+            },
+            productId: product._id,
+            rating: Number(rating),
+            comment: String(comment || "").slice(0, 2000),
+          },
+        },
+        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
       );
+      await updateAverageRating(Product, product._id, "productId");
+
+      const orderItem = await OrderItem.findOneAndUpdate(
+        { orderId, itemId: productId, itemType: "Product" },
+        { $set: { isReviewed: true } },
+        { new: true }
+      );
+      if (!orderItem) {
+        const legacyOrder = await Order.findOneAndUpdate(
+          {
+            _id: orderId,
+            "user._id": req.user._id,
+            "cart._id": productId,
+          },
+          { $set: { "cart.$[elem].isReviewed": true } },
+          { arrayFilters: [{ "elem._id": productId }], new: true }
+        );
+        if (!legacyOrder) {
+          return next(new ErrorHandler("Purchased product not found in order.", 404));
+        }
+      }
 
       res.status(200).json({
         success: true,
         message: "Reviwed succesfully!",
+        review,
+        isReviewed: true,
       });
     } catch (error) {
       return next(new ErrorHandler(error, 400));
@@ -377,11 +428,11 @@ router.get(
   isAdmin("Admin"),
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const products = await populateShop(
+      const products = await attachProductReviews(await populateShop(
         Product.find({ type: "normal" }).sort({
           createdAt: -1,
         })
-      );
+      ));
       res.status(201).json({
         success: true,
         products: products.map(toProductResponse),

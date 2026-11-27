@@ -12,46 +12,51 @@ router.post(
   "/create-withdraw-request",
   isSeller,
   catchAsyncErrors(async (req, res, next) => {
-    try {
-      const { amount } = req.body;
-
-      const data = {
-        seller: req.seller,
-        amount,
-      };
-
-      try {
-        await sendMail({
-          email: req.seller.email,
-          subject: "Withdraw Request",
-          message: `Hello ${req.seller.name}, Your withdraw request of ${amount}$ is processing. It will take 3days to 7days to processing! `,
-        });
-        res.status(201).json({
-          success: true,
-        });
-      } catch (error) {
-        return next(new ErrorHandler(error.message, 500));
-      }
-
-      const withdraw = await Withdraw.create(data);
-
-      const shop = await Shop.findById(req.seller._id);
-
-      shop.availableBalance = shop.availableBalance - amount;
-
-      await shop.save();
-
-      res.status(201).json({
-        success: true,
-        withdraw,
-      });
-    } catch (error) {
-      return next(new ErrorHandler(error.message, 500));
+    const amount = Number(req.body.amount);
+    const shop = await Shop.findById(req.seller._id);
+    if (!shop) {
+      return next(new ErrorHandler("Shop not found.", 404));
     }
+    if (!Number.isFinite(amount) || amount < 50000) {
+      return next(new ErrorHandler("Minimum withdrawal is 50,000 VND.", 400));
+    }
+    if (amount > (shop.availableBalance || 0)) {
+      return next(new ErrorHandler("Insufficient available balance.", 400));
+    }
+
+    const withdraw = await Withdraw.create({
+      sellerId: shop._id,
+      seller: req.seller,
+      amount,
+    });
+    shop.availableBalance -= amount;
+    await shop.save();
+
+    await sendMail({
+      email: req.seller.email,
+      subject: "Withdraw Request",
+      message: `Hello ${req.seller.name}, Your withdraw request of ${amount}$ is processing. It will take 3days to 7days to processing! `,
+    });
+    res.status(201).json({ success: true, withdraw });
   })
 );
 
 // get all withdraws --- admnin
+
+router.get(
+  "/get-seller-withdraws",
+  isSeller,
+  catchAsyncErrors(async (req, res) => {
+    const withdraws = await Withdraw.find({
+      $or: [
+        { sellerId: req.seller._id },
+        { "seller._id": req.seller._id },
+      ],
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json({ success: true, withdraws });
+  })
+);
 
 router.get(
   "/get-all-withdraw-request",
@@ -80,27 +85,21 @@ router.put(
     try {
       const { sellerId } = req.body;
 
-      const withdraw = await Withdraw.findByIdAndUpdate(
-        req.params.id,
-        {
-          status: "succeed",
-          updatedAt: Date.now(),
-        },
-        { new: true }
-      );
+      const withdraw = await Withdraw.findById(req.params.id);
+      if (!withdraw) {
+        return next(new ErrorHandler("Withdraw request not found.", 404));
+      }
+      if (withdraw.status !== "Processing") {
+        return next(new ErrorHandler("Withdraw request is already processed.", 400));
+      }
 
-      const seller = await Shop.findById(sellerId);
-
-      const transection = {
-        _id: withdraw._id,
-        amount: withdraw.amount,
-        updatedAt: withdraw.updatedAt,
-        status: withdraw.status,
-      };
-
-      seller.transections = [...seller.transections, transection];
-
-      await seller.save();
+      const seller = await Shop.findById(withdraw.sellerId || sellerId);
+      if (!seller) {
+        return next(new ErrorHandler("Shop for this withdrawal was not found.", 404));
+      }
+      withdraw.status = "succeed";
+      withdraw.updatedAt = Date.now();
+      await withdraw.save();
 
       try {
         await sendMail({

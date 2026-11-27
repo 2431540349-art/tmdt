@@ -6,26 +6,50 @@ const Shop = require("../model/shop");
 
 // Check if user is authenticated or not
 exports.isAuthenticated = catchAsyncErrors(async (req, res, next) => {
-  const { token } = req.cookies;
+  const cookieToken = req.cookies?.token;
+  const authorization = req.headers.authorization;
+  const bearerToken =
+    typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : null;
+  const token = cookieToken || bearerToken;
   if (!token) {
     return next(new ErrorHandler("Please login to continue", 401));
   }
-  const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
-
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
+  } catch (_error) {
+    return next(new ErrorHandler("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", 401));
+  }
   req.user = await User.findById(decoded.id);
+  if (!req.user) {
+    return next(new ErrorHandler("Tài khoản không tồn tại hoặc đã đăng xuất.", 401));
+  }
   next();
 });
 
 exports.isSeller = catchAsyncErrors(async (req, res, next) => {
-  const { seller_token } = req.cookies;
-  if (!seller_token) {
+  const cookieToken = req.cookies?.seller_token;
+  const authorization = req.headers.authorization;
+  const bearerToken =
+    typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : null;
+  const token = cookieToken || bearerToken;
+  if (!token) {
     return next(new ErrorHandler("Please login to continue", 401));
   }
-
-  const decoded = jwt.verify(seller_token, process.env.JWT_SECRET_KEY);
-
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
+  } catch (_error) {
+    return next(new ErrorHandler("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", 401));
+  }
   req.seller = await Shop.findById(decoded.id);
-
+  if (!req.seller) {
+    return next(new ErrorHandler("Tài khoản cửa hàng không tồn tại.", 401));
+  }
   next();
 });
 

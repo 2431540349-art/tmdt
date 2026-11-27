@@ -58,6 +58,10 @@ const Payment = () => {
         shippingAddress: orderData?.shippingAddress,
         user: user && user,
         totalPrice: orderData?.totalPrice,
+        shippingPrice: orderData?.shippingPrice ?? orderData?.shipping ?? 0,
+        couponDiscount: orderData?.couponDiscount ?? 0,
+        coinDiscount: orderData?.coinDiscount ?? 0,
+        couponCode: orderData?.couponCode || "",
     };
 
     const onApprove = async (data, actions) => {
@@ -75,6 +79,7 @@ const Payment = () => {
             headers: {
                 "Content-Type": "application/json",
             },
+            withCredentials: true,
         };
         order.paymentInfo = {
             id: paymentInfo.payer_id,
@@ -88,7 +93,7 @@ const Payment = () => {
                 setOpen(false);
                 navigate("/order/success");
                 toast.success("Đặt hàng thành công!");
-                localStorage.setItem("cartItems", JSON.stringify([]));
+                localStorage.removeItem("selectedCartItems");
                 localStorage.setItem("latestOrder", JSON.stringify([]));
                 window.location.reload();
             });
@@ -106,6 +111,7 @@ const Payment = () => {
                 headers: {
                     "Content-Type": "application/json",
                 },
+                withCredentials: true,
             };
 
             const { data } = await axios.post(
@@ -139,7 +145,7 @@ const Payment = () => {
                             setOpen(false);
                             navigate("/order/success");
                             toast.success("Đặt hàng thành công!");
-                            localStorage.setItem("cartItems", JSON.stringify([]));
+                            localStorage.removeItem("selectedCartItems");
                             localStorage.setItem("latestOrder", JSON.stringify([]));
                             window.location.reload();
                         });
@@ -234,7 +240,7 @@ const Payment = () => {
                 setOpen(false);
                 navigate("/order/success");
                 toast.success("Đặt hàng thành công!");
-                localStorage.setItem("cartItems", JSON.stringify([]));
+                localStorage.removeItem("selectedCartItems");
                 localStorage.setItem("latestOrder", JSON.stringify([]));
                 window.location.reload();
             });

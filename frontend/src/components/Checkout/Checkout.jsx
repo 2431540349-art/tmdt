@@ -87,7 +87,9 @@ const Checkout = () => {
   const shippingDiscount = 37700; // Free shipping promo
   const effectiveShipping = Math.max(0, rawShippingFee - shippingDiscount);
 
-  const coinDiscount = useCoins ? 2200 : 0;
+  const coinDiscount = useCoins
+    ? Math.min(2200, Math.max(0, subTotalPrice + effectiveShipping - (discountPrice || 0)))
+    : 0;
 
   const totalPrice = Math.max(
     0,
@@ -110,7 +112,18 @@ const Checkout = () => {
       const coupon = res.data.couponCode;
 
       if (coupon) {
-        const eligibleItems = cart ? cart.filter((item) => item.shopId === coupon.shopId) : [];
+        const couponShopId = String(coupon.shopId?._id || coupon.shopId);
+        const eligibleItems = cart
+          ? cart.filter((item) => {
+              const itemShopId = String(item.shopId?._id || item.shopId);
+              const productId = item.productId || item._id;
+              return (
+                itemShopId === couponShopId &&
+                (!coupon.selectedProduct ||
+                  String(productId) === String(coupon.selectedProduct))
+              );
+            })
+          : [];
         if (eligibleItems.length === 0) {
           toast.error("Mã giảm giá không áp dụng cho sản phẩm trong giỏ!");
           setCouponCode("");
@@ -119,7 +132,15 @@ const Checkout = () => {
             (acc, item) => acc + item.qty * item.discountPrice,
             0
           );
-          const discountVal = (eligiblePrice * coupon.value) / 100;
+          if (coupon.minAmount && eligiblePrice < coupon.minAmount) {
+            toast.error("Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá!");
+            setCouponCode("");
+            return;
+          }
+          const discountVal = Math.min(
+            (eligiblePrice * coupon.value) / 100,
+            coupon.maxAmount || Infinity
+          );
           setDiscountPrice(discountVal);
           setCouponCodeData(coupon);
           toast.success("Áp dụng voucher thành công!");
@@ -167,6 +188,10 @@ const Checkout = () => {
       totalPrice,
       subTotalPrice,
       shipping: effectiveShipping,
+      shippingPrice: effectiveShipping,
+      couponDiscount: discountPrice || 0,
+      coinDiscount,
+      couponCode: couponCodeData?.name || "",
       discountPrice: (discountPrice || 0) + coinDiscount,
       shippingAddress,
       paymentMethod,
@@ -181,17 +206,24 @@ const Checkout = () => {
 
     if (paymentMethod === "COD") {
       try {
-        const config = { headers: { "Content-Type": "application/json" } };
+        const config = {
+          headers: { "Content-Type": "application/json" },
+          withCredentials: true,
+        };
         const orderPayload = {
           cart,
           shippingAddress,
           user: { ...user, name: rName, phoneNumber: rPhone },
           totalPrice,
+          shippingPrice: effectiveShipping,
+          couponDiscount: discountPrice || 0,
+          coinDiscount,
+          couponCode: couponCodeData?.name || "",
           paymentInfo: { type: "Cash On Delivery" },
         };
         await axios.post(`${server}/order/create-order`, orderPayload, config);
         toast.success("Đặt hàng thành công!");
-        localStorage.setItem("cartItems", JSON.stringify([]));
+        localStorage.removeItem("selectedCartItems");
         localStorage.setItem("latestOrder", JSON.stringify([]));
         window.location.href = "/order/success";
       } catch (error) {

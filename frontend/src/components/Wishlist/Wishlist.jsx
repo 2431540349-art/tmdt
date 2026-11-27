@@ -17,10 +17,11 @@ const Wishlist = ({ setOpenWishlist }) => {
     dispatch(removeFromWishlist(data));
   };
 
-  const addToCartHandler = (data) => {
+  const addToCartHandler = async (data) => {
     const newData = { ...data, qty: 1 };
-    dispatch(addTocart(newData));
-    setOpenWishlist(false);
+    if (await dispatch(addTocart(newData))) {
+      setOpenWishlist(false);
+    }
   };
 
   return (

@@ -15,6 +15,7 @@ import {
   FiArrowLeft,
 } from "../../Assests/phosphorIcons";
 import { backend_url } from "../../server";
+import { getOrderItemPrice } from "../../utils/orderPrice";
 
 const TrackOrder = ({ orderIdProp, onCloseModal }) => {
   const { orders } = useSelector((state) => state.order);
@@ -265,7 +266,7 @@ const TrackOrder = ({ orderIdProp, onCloseModal }) => {
                     </p>
                   </div>
                   <span className="text-xs font-bold text-[#ee4d2d]">
-                    {Number(item.discountPrice || item.originalPrice || 0).toLocaleString("vi-VN")} ₫
+                    {getOrderItemPrice(item).toLocaleString("vi-VN")} ₫
                   </span>
                 </div>
               ))}

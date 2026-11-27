@@ -15,6 +15,7 @@ import {
   RxCross1,
 } from "../Assests/phosphorIcons";
 import { getMediaUrl } from "../utils/mediaUrl";
+import { getOrderItemPrice } from "../utils/orderPrice";
 
 const AdminDashboardOrders = () => {
   const dispatch = useDispatch();
@@ -505,12 +506,12 @@ const AdminDashboardOrders = () => {
                         <div className="min-w-0">
                           <p className="font-semibold text-gray-900 line-clamp-1">{item.name}</p>
                           <p className="text-gray-500 text-[11px] mt-0.5">
-                            Số lượng: <strong>{item.qty}</strong> • Đơn giá: {formatVND(item.discountPrice)}
+                            Số lượng: <strong>{item.qty}</strong> • Đơn giá: {formatVND(getOrderItemPrice(item))}
                           </p>
                         </div>
                       </div>
                       <div className="font-bold text-[#ee4d2d] text-right shrink-0">
-                        {formatVND((item.discountPrice || 0) * (item.qty || 1))}
+                        {formatVND(getOrderItemPrice(item) * (item.qty || 1))}
                       </div>
                     </div>
                   ))}

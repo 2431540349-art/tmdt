@@ -6,6 +6,10 @@ import { backend_url, getErrorMessage, server } from "../../server";
 import { getAllOrdersOfShop } from "../../redux/actions/order";
 import { useDispatch, useSelector } from "react-redux";
 import {
+  getOrderItemOriginalPrice,
+  getOrderItemPrice,
+} from "../../utils/orderPrice";
+import {
   FiArrowLeft,
   FiBox,
   FiTruck,
@@ -153,11 +157,13 @@ const OrderDetails = () => {
                       <p className="text-xs text-gray-600 mt-0.5">Số lượng: <strong>x{item.qty}</strong></p>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="text-xs text-gray-400 block line-through">
-                        {item.originalPrice ? Number(item.originalPrice).toLocaleString("vi-VN") + " ₫" : ""}
-                      </span>
+                      {getOrderItemOriginalPrice(item) > getOrderItemPrice(item) && (
+                        <span className="text-xs text-gray-400 block line-through">
+                          {getOrderItemOriginalPrice(item).toLocaleString("vi-VN")} ₫
+                        </span>
+                      )}
                       <span className="text-sm font-extrabold text-[#ee4d2d]">
-                        {Number(item.discountPrice || item.originalPrice || 0).toLocaleString("vi-VN")} ₫
+                        {getOrderItemPrice(item).toLocaleString("vi-VN")} ₫
                       </span>
                     </div>
                   </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "../../Assests/phosphorIcons";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { getErrorMessage, server } from "../../server";
+import { getErrorMessage, server, setAuthToken } from "../../server";
 import { toast } from "react-toastify";
 import { FaFacebook, FaQrcode } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
@@ -31,7 +31,7 @@ const Login = () => {
       `${server}/user/google-login`,
       { credential: response.credential },
       { withCredentials: true }
-    );
+    ).then((res) => setAuthToken(res.data?.token));
 
     toast.success("Đăng nhập Google thành công!");
     navigate("/");
@@ -58,6 +58,7 @@ const Login = () => {
         { withCredentials: true }
       )
       .then((res) => {
+        setAuthToken(res.data?.token);
         toast.success("Đăng nhập thành công!");
         navigate("/");
         window.location.reload(true);

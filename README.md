@@ -234,3 +234,21 @@ Khách có thể chủ động chia sẻ GPS hoặc nhập địa chỉ để t�
 - Nếu khách nhập địa chỉ, backend gửi địa chỉ đó đến Nominatim/OpenStreetMap để đổi thành tọa độ. Tọa độ GPS của khách chỉ gửi đến backend để tìm shop, không gửi cho Gemini. Gemini nhận nhu cầu tìm kiếm và tên, mô tả, địa chỉ, khoảng cách của các shop ứng viên để tạo tư vấn.
 - Dữ liệu bản đồ nền dùng OpenStreetMap và có attribution trong giao diện. Geocoding được cache và giới hạn tối thiểu khoảng một yêu cầu/giây; không dùng luồng này cho autocomplete hoặc bulk geocoding. Điền `NOMINATIM_USER_AGENT` trong `backend/config/.env` với tên ứng dụng và email liên hệ, theo `.env.example`.
 - Vị trí của shop hiện có cần được người bán ghim một lần trong trang cài đặt; không có migration nào chạy tự động trên dữ liệu shop.
+
+## Các MongoDB collections
+
+| Collection | Chức năng |
+| --- | --- |
+| `users` | Đăng ký, đăng nhập, hồ sơ và địa chỉ người mua; lưu cả tài khoản quản trị qua trường `role`. |
+| `shops` | Quản lý tài khoản nhà bán, thông tin và vị trí cửa hàng, số dư, phương thức rút tiền. |
+| `categories` | Quản lý danh mục sản phẩm hiển thị trên giao diện. |
+| `products` | Quản lý sản phẩm thường, giá, tồn kho, hình ảnh và thông tin cửa hàng. |
+| `events` | Quản lý sản phẩm sự kiện, thời gian chạy, giá ưu đãi và số lượng dành cho sự kiện. |
+| `carts` | Lưu giỏ hàng của người mua, gồm sản phẩm hoặc sản phẩm sự kiện và số lượng. |
+| `orders` | Lưu đơn hàng, thông tin giao hàng, thanh toán, mã giảm giá và trạng thái đơn. |
+| `orderitems` | Lưu chi tiết từng mặt hàng trong đơn, cửa hàng bán và giá tại thời điểm mua. |
+| `reviews` | Lưu đánh giá và nhận xét của người mua cho sản phẩm hoặc sản phẩm sự kiện. |
+| `coupouncodes` | Quản lý mã khuyến mãi theo cửa hàng và sản phẩm được áp dụng. |
+| `withdraws` | Quản lý yêu cầu rút tiền, số tiền và trạng thái xử lý của người bán. |
+| `conversations` | Lưu phòng trò chuyện giữa người mua và cửa hàng cùng tin nhắn gần nhất. |
+| `messages` | Lưu lịch sử tin nhắn theo từng document, gắn với phòng trò chuyện. |

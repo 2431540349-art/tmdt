@@ -93,7 +93,7 @@ const ProductDetailsCard = ({ setOpen, data }) => {
     }
 
     // Add to cart
-    const addToCartHandler = (id) => {
+    const addToCartHandler = async (id) => {
         const isItemExists = cart && cart.find((i) => i._id === id);
 
         if (isItemExists) {
@@ -103,8 +103,9 @@ const ProductDetailsCard = ({ setOpen, data }) => {
                 toast.error("Product stock limited!");
             } else {
                 const cartData = { ...data, qty: count };
-                dispatch(addTocart(cartData));
-                toast.success("Item added to cart Successfully!")
+                if (await dispatch(addTocart(cartData))) {
+                    toast.success("Item added to cart Successfully!")
+                }
             }
         }
     }

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "../../Assests/phosphorIcons";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { getErrorMessage, server } from "../../server";
+import { getErrorMessage, server, setAuthToken } from "../../server";
 import { toast } from "react-toastify";
 import ShopeeAuthHeader from "../Layout/ShopeeAuthHeader";
 import ShopeeAuthFooter from "../Layout/ShopeeAuthFooter";
@@ -28,6 +28,7 @@ const ShopLogin = () => {
         { withCredentials: true }
       )
       .then((res) => {
+        setAuthToken(res.data?.token);
         toast.success("Đăng nhập Kênh Người Bán thành công!");
         navigate("/dashboard");
         window.location.reload(true);

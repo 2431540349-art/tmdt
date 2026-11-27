@@ -47,21 +47,6 @@ const eventSchema = new mongoose.Schema({
     ref: "Shop",
     required: true,
   },
-  reviews: [
-    {
-      user: Object,
-      rating: Number,
-      comment: String,
-      productId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Event",
-      },
-      createdAt: {
-        type: Date,
-        default: Date.now,
-      },
-    },
-  ],
   ratings: Number,
   status: {
     type: String,

@@ -16,6 +16,12 @@ const orderCartItemSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
     },
+    priceAtPurchase: {
+      type: Number,
+    },
+    originalPriceAtPurchase: {
+      type: Number,
+    },
   },
   { strict: false }
 );
@@ -26,9 +32,17 @@ const orderUserSnapshotSchema = new mongoose.Schema(
 );
 
 const orderSchema = new mongoose.Schema({
+  shopId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Shop",
+    index: true,
+  },
+  shop: {
+    type: Object,
+  },
   cart: {
     type: [orderCartItemSchema],
-    required: true,
+    default: undefined,
   },
   shippingAddress: {
     type: Object,
@@ -42,6 +56,13 @@ const orderSchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  couponCode: String,
+  subTotalPrice: Number,
+  shippingPrice: Number,
+  couponDiscount: Number,
+  coinDiscount: Number,
+  discountPrice: Number,
+  sellerRevenue: Number,
   status: {
     type: String,
     default: "Processing",

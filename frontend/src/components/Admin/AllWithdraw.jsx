@@ -92,7 +92,11 @@ const AllWithdraw = () => {
       )
       .then((res) => {
         toast.success("Yêu cầu rút tiền đã được cập nhật thành công!");
-        setData(res.data.withdraws);
+        setData((items) =>
+          items.map((item) =>
+            item._id === res.data.withdraw._id ? res.data.withdraw : item
+          )
+        );
         setOpen(false);
       });
   };

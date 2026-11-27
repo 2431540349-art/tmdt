@@ -15,7 +15,7 @@ const EventCard = ({ active, data }) => {
     window.scrollTo(0, 0);
   }, []);
 
-  const addToCartHandler = (data) => {
+  const addToCartHandler = async (data) => {
     const isItemExists = cart && cart.find((i) => i._id === data._id);
     if (isItemExists) {
       toast.error("Item alredy in cart!");
@@ -24,8 +24,9 @@ const EventCard = ({ active, data }) => {
         toast.error("Product stock limited!");
       } else {
         const cartData = { ...data, qty: 1 };
-        dispatch(addTocart(cartData));
-        toast.success("item added to cart successfully!");
+        if (await dispatch(addTocart(cartData))) {
+          toast.success("Đã thêm sản phẩm vào giỏ hàng!");
+        }
       }
     }
   };

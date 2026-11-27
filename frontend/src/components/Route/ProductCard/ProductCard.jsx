@@ -70,7 +70,7 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
         dispatch(addToWishlist(data));
     };
 
-    const addToCartHandler = (id) => {
+    const addToCartHandler = async (id) => {
         const isItemExists = cart && cart.find((i) => i._id === id);
 
         if (isItemExists) {
@@ -80,13 +80,14 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
                 toast.error("Sản phẩm hiện đã hết hàng!");
             } else {
                 const cartData = { ...cardData, qty: 1 };
-                dispatch(addTocart(cartData));
-                toast.success("Thêm vào giỏ hàng thành công!");
+                if (await dispatch(addTocart(cartData))) {
+                    toast.success("Thêm vào giỏ hàng thành công!");
+                }
             }
         }
     };
 
-    const handleBuyNow = (e) => {
+    const handleBuyNow = async (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (cardData.stock < 1) {
@@ -94,9 +95,10 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
             return;
         }
         const cartData = { ...cardData, qty: 1 };
-        dispatch(addTocart(cartData));
-        toast.success("Chuyển đến trang thanh toán...");
-        navigate("/checkout");
+        if (await dispatch(addTocart(cartData))) {
+            toast.success("Chuyển đến trang thanh toán...");
+            navigate("/checkout");
+        }
     };
 
     const price = cardData.discountPrice || cardData.originalPrice;

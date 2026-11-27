@@ -55,10 +55,11 @@ const Cart = ({ setOpenCart }) => {
   };
 
   // Remove from cart
-  const removeFromCartHandler = (data) => {
-    dispatch(removeFromCart(data));
-    const itemId = data._id || data.id;
-    setSelectedIds((prev) => prev.filter((id) => id !== itemId));
+  const removeFromCartHandler = async (data) => {
+    if (await dispatch(removeFromCart(data))) {
+      const itemId = data._id || data.id;
+      setSelectedIds((prev) => prev.filter((id) => id !== itemId));
+    }
   };
 
   // Filter selected items and calculate total
@@ -72,7 +73,7 @@ const Cart = ({ setOpenCart }) => {
   );
 
   const quantityChangeHandler = (data) => {
-    dispatch(addTocart(data));
+    return dispatch(addTocart(data));
   };
 
   const handleCheckoutClick = (e) => {
@@ -201,21 +202,23 @@ const CartSingle = ({
   const price = data.discountPrice || data.originalPrice || 0;
   const totalPrice = price * value;
 
-  const increment = (data) => {
+  const increment = async (data) => {
     if (data.stock && data.stock <= value) {
       toast.error("Số lượng sản phẩm trong kho có hạn!");
     } else {
       const nextQty = value + 1;
-      setValue(nextQty);
-      quantityChangeHandler({ ...data, qty: nextQty });
+      if (await quantityChangeHandler({ ...data, qty: nextQty })) {
+        setValue(nextQty);
+      }
     }
   };
 
-  const decrement = (data) => {
+  const decrement = async (data) => {
     if (value > 1) {
       const nextQty = value - 1;
-      setValue(nextQty);
-      quantityChangeHandler({ ...data, qty: nextQty });
+      if (await quantityChangeHandler({ ...data, qty: nextQty })) {
+        setValue(nextQty);
+      }
     }
   };
 

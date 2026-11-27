@@ -4,10 +4,16 @@ const { upload } = require("../multer");
 const Shop = require("../model/shop");
 const Product = require("../model/product");
 const Event = require("../model/event");
+const Review = require("../model/review");
 const Order = require("../model/order");
+const OrderItem = require("../model/orderItem");
 const ErrorHandler = require("../utils/ErrorHandler");
 const { isSeller, isAdmin, isAuthenticated } = require("../middleware/auth");
 const { deleteImages, uploadImages } = require("../utils/cloudinaryStorage");
+const {
+  attachEventReviews,
+  updateAverageRating,
+} = require("../utils/reviewService");
 
 const router = express.Router();
 const shopFields = "name avatar email description address phoneNumber role createdAt";
@@ -295,9 +301,10 @@ router.get(
       }).sort({ createdAt: -1 }),
       { match: { status: "Active" } }
     );
+    const eventsWithReviews = await attachEventReviews(populatedEvents);
     res.status(200).json({
       success: true,
-      events: populatedEvents
+      events: eventsWithReviews
         .map((event) => toEventResponse(event))
         .filter(Boolean),
     });
@@ -312,9 +319,12 @@ router.get(
         shopId: req.params.id,
       }).sort({ createdAt: -1 })
     );
+    const eventsWithReviews = await attachEventReviews(events);
     res.status(200).json({
       success: true,
-      events: events.map((event) => toEventResponse(event)).filter(Boolean),
+      events: eventsWithReviews
+        .map((event) => toEventResponse(event))
+        .filter(Boolean),
     });
   })
 );
@@ -353,9 +363,12 @@ router.get(
     const events = await populateEventProduct(
       Event.find().sort({ createdAt: -1 })
     );
+    const eventsWithReviews = await attachEventReviews(events);
     res.status(200).json({
       success: true,
-      events: events.map((event) => toEventResponse(event)).filter(Boolean),
+      events: eventsWithReviews
+        .map((event) => toEventResponse(event))
+        .filter(Boolean),
     });
   })
 );
@@ -364,35 +377,98 @@ router.put(
   "/create-new-review-event",
   isAuthenticated,
   catchAsyncErrors(async (req, res, next) => {
-    const { user, rating, comment, productId, orderId } = req.body;
+    const { rating, comment, productId, orderId } = req.body;
     const event = await Event.findById(productId);
     if (!event) {
       return next(new ErrorHandler("Event not found", 404));
     }
-
-    const existingReview = event.reviews.find(
-      (review) => String(review.user?._id) === String(req.user._id)
-    );
-    if (existingReview) {
-      existingReview.rating = rating;
-      existingReview.comment = comment;
-      existingReview.user = user;
-    } else {
-      event.reviews.push({ user, rating, comment, productId });
+    if (!Number.isInteger(Number(rating)) || rating < 1 || rating > 5) {
+      return next(new ErrorHandler("Rating must be between 1 and 5.", 400));
+    }
+    const [ownedOrder, purchasedItem] = await Promise.all([
+      Order.exists({ _id: orderId, "user._id": req.user._id }),
+      OrderItem.exists({
+        orderId,
+        itemId: productId,
+        itemType: "Event",
+      }),
+    ]);
+    const legacyPurchase = ownedOrder
+      ? await Order.exists({
+          _id: orderId,
+          "user._id": req.user._id,
+          "cart._id": productId,
+        })
+      : false;
+    if (!ownedOrder || (!purchasedItem && !legacyPurchase)) {
+      return next(new ErrorHandler("Purchased event not found in order.", 404));
     }
 
-    event.ratings =
-      event.reviews.reduce((sum, review) => sum + review.rating, 0) /
-      event.reviews.length;
-    await event.save({ validateBeforeSave: false });
+    const existingReview = await Review.findOne({
+      userId: req.user._id,
+      eventId: event._id,
+    }).select("_id");
+    if (existingReview) {
+      return next(new ErrorHandler("Bạn đã đánh giá sự kiện này rồi.", 409));
+    }
 
-    await Order.findByIdAndUpdate(
-      orderId,
-      { $set: { "cart.$[item].isReviewed": true } },
-      { arrayFilters: [{ "item._id": productId }], new: true }
+    const reviewedItem = purchasedItem
+      ? await OrderItem.findOne({
+          orderId,
+          itemId: productId,
+          itemType: "Event",
+          isReviewed: true,
+        }).select("_id")
+      : null;
+    if (reviewedItem) {
+      return next(new ErrorHandler("Sản phẩm trong đơn hàng đã được đánh giá.", 409));
+    }
+
+    const review = await Review.findOneAndUpdate(
+      { userId: req.user._id, eventId: event._id },
+      {
+        $set: {
+          userId: req.user._id,
+          user: {
+            _id: req.user._id,
+            name: req.user.name,
+            avatar: req.user.avatar,
+          },
+          eventId: event._id,
+          rating: Number(rating),
+          comment: String(comment || "").slice(0, 2000),
+        },
+      },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
+    await updateAverageRating(Event, event._id, "eventId");
 
-    res.status(200).json({ success: true, message: "Reviewed successfully!" });
+    const orderItem = await OrderItem.findOneAndUpdate(
+      { orderId, itemId: productId, itemType: "Event" },
+      { $set: { isReviewed: true } },
+      { new: true }
+    );
+    if (!orderItem) {
+      const legacyOrder = await Order.findOneAndUpdate(
+        {
+          _id: orderId,
+          "user._id": req.user._id,
+          "cart._id": productId,
+        },
+        { $set: { "cart.$[item].isReviewed": true } },
+        { arrayFilters: [{ "item._id": productId }], new: true }
+      );
+      if (!legacyOrder) {
+        return next(new ErrorHandler("Purchased event not found in order.", 404));
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Reviewed successfully!",
+      review,
+      isReviewed: true,
+    });
   })
 );
 

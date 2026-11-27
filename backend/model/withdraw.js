@@ -11,6 +11,11 @@ const sellerSnapshotSchema = new mongoose.Schema(
 );
 
 const withdrawSchema = new mongoose.Schema({
+  sellerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Shop",
+    index: true,
+  },
   seller: {
     type: sellerSnapshotSchema,
     required: true,

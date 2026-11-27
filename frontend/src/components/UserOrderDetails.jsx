@@ -4,7 +4,13 @@ import { toast } from "react-toastify";
 import axios from "axios";
 import { backend_url, getErrorMessage, server } from "../server";
 import { getAllOrdersOfUser } from "../redux/actions/order";
+import { getAllProducts } from "../redux/actions/product";
+import { getAllEvents } from "../redux/actions/event";
 import { useDispatch, useSelector } from "react-redux";
+import {
+  getOrderItemOriginalPrice,
+  getOrderItemPrice,
+} from "../utils/orderPrice";
 import {
   AiFillStar,
   AiOutlineStar,
@@ -57,18 +63,20 @@ const UserOrderDetails = () => {
 
       toast.success(res.data.message || "Đánh giá sản phẩm thành công!");
       dispatch(getAllOrdersOfUser(user._id));
+      dispatch(getAllProducts());
+      dispatch(getAllEvents());
       setComment("");
       setRating(5);
       setOpen(false);
     } catch (error) {
       console.error(error);
-      toast.error("Có lỗi xảy ra khi gửi đánh giá. Vui lòng thử lại!");
+      toast.error(getErrorMessage(error, "Gửi đánh giá thất bại."));
     }
   };
 
   const combinedHandler = async () => {
     if (rating >= 1) {
-      await reviewHandler("product");
+      await reviewHandler(selectedItem?.type === "event" ? "event" : "product");
     }
   };
 
@@ -292,13 +300,13 @@ const UserOrderDetails = () => {
                     {/* Price & Item Actions */}
                     <div className="flex flex-col items-end justify-between self-stretch md:self-auto">
                       <div className="text-right">
-                        {item.originalPrice && item.originalPrice > item.discountPrice && (
+                        {getOrderItemOriginalPrice(item) > getOrderItemPrice(item) && (
                           <span className="text-xs text-gray-400 line-through mr-2">
-                            {Number(item.originalPrice).toLocaleString("vi-VN")} ₫
+                            {getOrderItemOriginalPrice(item).toLocaleString("vi-VN")} ₫
                           </span>
                         )}
                         <span className="text-base font-semibold text-[#ee4d2d]">
-                          {Number(item.discountPrice).toLocaleString("vi-VN")} ₫
+                          {getOrderItemPrice(item).toLocaleString("vi-VN")} ₫
                         </span>
                       </div>
 
@@ -402,7 +410,7 @@ const UserOrderDetails = () => {
                     {selectedItem?.name}
                   </h4>
                   <div className="text-xs text-[#ee4d2d] font-semibold mt-0.5">
-                    {Number(selectedItem?.discountPrice || 0).toLocaleString("vi-VN")} ₫
+                    {getOrderItemPrice(selectedItem).toLocaleString("vi-VN")} ₫
                   </div>
                 </div>
               </div>
