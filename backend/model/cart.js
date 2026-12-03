@@ -17,6 +17,10 @@ const cartItemSchema = new mongoose.Schema(
       min: 1,
       required: true,
     },
+    selectedAttributes: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
   },
   { _id: false }
 );

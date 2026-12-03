@@ -35,6 +35,10 @@ const orderItemSchema = new mongoose.Schema({
   },
   category: String,
   images: [String],
+  selectedAttributes: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {},
+  },
   qty: {
     type: Number,
     min: 1,

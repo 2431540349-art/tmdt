@@ -12,6 +12,10 @@ const Cart = require("../model/cart");
 const OrderItem = require("../model/orderItem");
 const CoupounCode = require("../model/coupounCode");
 const { allocateOrderTotals, roundMoney } = require("../utils/orderPricing");
+const {
+  normalizeSelectedAttributes,
+  selectedAttributesMatchProduct,
+} = require("../utils/productAttributes");
 
 const getOrderItems = async (order) => {
   if (order.cart?.length) {
@@ -101,13 +105,17 @@ router.post(
           ? "Event"
           : "Product",
       qty: Number(item?.qty),
+      selectedAttributes: normalizeSelectedAttributes(
+        item?.selectedAttributes || {}
+      ),
     }));
     if (
       requestedItems.some(
         (item) =>
           !mongoose.isValidObjectId(item.itemId) ||
           !Number.isInteger(item.qty) ||
-          item.qty < 1
+          item.qty < 1 ||
+          item.selectedAttributes === null
       )
     ) {
       return next(new ErrorHandler("Invalid item information in order.", 400));
@@ -126,7 +134,7 @@ router.post(
       Event.find({ _id: { $in: eventIds } })
         .populate({
           path: "productId",
-          select: "name category categoryId originalPrice discountPrice images shopId",
+          select: "name category categoryId originalPrice discountPrice images shopId attributes",
           populate: { path: "shopId", select: "name avatar" },
         })
         .lean(),
@@ -198,6 +206,10 @@ router.post(
 
       if (
         !mongoose.isValidObjectId(shopId) ||
+        !selectedAttributesMatchProduct(
+          requestedItem.selectedAttributes,
+          product
+        ) ||
         !Number.isFinite(priceAtPurchase) ||
         priceAtPurchase < 0 ||
         !Number.isFinite(originalPriceAtPurchase) ||
@@ -221,6 +233,7 @@ router.post(
         name,
         images,
         qty: requestedItem.qty,
+        selectedAttributes: requestedItem.selectedAttributes,
         priceAtPurchase,
         originalPriceAtPurchase,
       };
@@ -395,6 +408,7 @@ router.post(
             name: item.name,
             category: item.category,
             images: item.images,
+            selectedAttributes: item.selectedAttributes,
             qty: item.qty,
             priceAtPurchase: item.priceAtPurchase,
             originalPriceAtPurchase: item.originalPriceAtPurchase,
@@ -410,14 +424,26 @@ router.post(
       return next(new ErrorHandler(error.message, 500));
     }
 
-    const purchasedItems = orderItems.map((item) => ({
-      itemId: item.itemId,
-      itemType: item.itemType,
-    }));
-    await Cart.updateOne(
-      { userId: req.user._id },
-      { $pull: { items: { $or: purchasedItems } } }
-    );
+    const userCart = await Cart.findOne({ userId: req.user._id });
+    if (userCart) {
+      const purchasedKeys = new Set(
+        orderItems.map(
+          (item) =>
+            `${item.itemType}:${item.itemId}:${JSON.stringify(
+              normalizeSelectedAttributes(item.selectedAttributes || {})
+            )}`
+        )
+      );
+      userCart.items = userCart.items.filter(
+        (item) =>
+          !purchasedKeys.has(
+            `${item.itemType}:${item.itemId}:${JSON.stringify(
+              normalizeSelectedAttributes(item.selectedAttributes || {})
+            )}`
+          )
+      );
+      await userCart.save();
+    }
 
     res.status(201).json({
       success: true,

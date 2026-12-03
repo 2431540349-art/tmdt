@@ -6,6 +6,10 @@ const Product = require("../model/product");
 const ErrorHandler = require("../utils/ErrorHandler");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const { isAuthenticated } = require("../middleware/auth");
+const {
+  normalizeSelectedAttributes,
+  selectedAttributesMatchProduct,
+} = require("../utils/productAttributes");
 
 const router = express.Router();
 const shopFields = "name avatar email description address phoneNumber role createdAt";
@@ -87,7 +91,10 @@ const resolveCartItems = async (cart) => {
     return [
       {
         ...data,
-        cartItemId: `${item.itemType}:${item.itemId}`,
+        selectedAttributes: item.selectedAttributes || {},
+        cartItemId: `${item.itemType}:${item.itemId}:${JSON.stringify(
+          normalizeSelectedAttributes(item.selectedAttributes || {})
+        )}`,
         qty: item.quantity,
       },
     ];
@@ -103,7 +110,7 @@ const findPurchasableItem = async (itemType, itemId) => {
       type: "normal",
     });
     if (!product || product.stock < 1) return null;
-    return { stock: product.stock };
+    return { stock: product.stock, product };
   }
   if (itemType === "Event") {
     const event = await Event.findOne({
@@ -115,7 +122,7 @@ const findPurchasableItem = async (itemType, itemId) => {
       stock: { $gt: 0 },
     });
     if (!event) return null;
-    return { stock: event.stock };
+    return { stock: event.stock, product: await Product.findById(event.productId) };
   }
   return null;
 };
@@ -139,11 +146,15 @@ router.put(
   isAuthenticated,
   catchAsyncErrors(async (req, res, next) => {
     const { itemId, itemType, quantity } = req.body;
+    const selectedAttributes = normalizeSelectedAttributes(
+      req.body.selectedAttributes || {}
+    );
     if (
       !mongoose.isValidObjectId(itemId) ||
       !["Product", "Event"].includes(itemType) ||
       !Number.isInteger(quantity) ||
-      quantity < 1
+      quantity < 1 ||
+      selectedAttributes === null
     ) {
       return next(new ErrorHandler("Thông tin sản phẩm trong giỏ không hợp lệ.", 400));
     }
@@ -153,6 +164,9 @@ router.put(
       return next(
         new ErrorHandler("Sản phẩm không còn bán hoặc sự kiện đã kết thúc.", 404)
       );
+    }
+    if (!selectedAttributesMatchProduct(selectedAttributes, item.product)) {
+      return next(new ErrorHandler("Phân loại sản phẩm không hợp lệ.", 400));
     }
     if (quantity > item.stock) {
       return next(
@@ -168,12 +182,15 @@ router.put(
     const existing = cart.items.find(
       (cartItem) =>
         cartItem.itemType === itemType &&
-        String(cartItem.itemId) === String(itemId)
+        String(cartItem.itemId) === String(itemId) &&
+        JSON.stringify(
+          normalizeSelectedAttributes(cartItem.selectedAttributes || {})
+        ) === JSON.stringify(selectedAttributes)
     );
     if (existing) {
       existing.quantity = quantity;
     } else {
-      cart.items.push({ itemId, itemType, quantity });
+      cart.items.push({ itemId, itemType, quantity, selectedAttributes });
     }
     await cart.save();
 
@@ -189,28 +206,48 @@ router.delete(
   isAuthenticated,
   catchAsyncErrors(async (req, res, next) => {
     const { itemType, itemId } = req.params;
+    let requestedAttributes = {};
+    if (req.query.selectedAttributes) {
+      try {
+        requestedAttributes = JSON.parse(req.query.selectedAttributes);
+      } catch {
+        return next(new ErrorHandler("Phân loại sản phẩm không hợp lệ.", 400));
+      }
+    }
+    const selectedAttributes =
+      normalizeSelectedAttributes(requestedAttributes);
     if (
       !mongoose.isValidObjectId(itemId) ||
-      !["Product", "Event"].includes(itemType)
+      !["Product", "Event"].includes(itemType) ||
+      selectedAttributes === null
     ) {
       return next(new ErrorHandler("Sản phẩm trong giỏ không hợp lệ.", 400));
     }
 
-    const cart = await Cart.findOneAndUpdate(
-      { userId: req.user._id },
-      {
-        $pull: {
-          items: {
-            itemId: new mongoose.Types.ObjectId(itemId),
-            itemType,
-          },
-        },
-      },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
-    );
+    const cart = await Cart.findOne({
+      userId: req.user._id,
+    });
+    if (cart) {
+      cart.items = cart.items.filter(
+        (item) =>
+          item.itemType !== itemType ||
+          String(item.itemId) !== String(itemId) ||
+          JSON.stringify(
+            normalizeSelectedAttributes(item.selectedAttributes || {})
+          ) !== JSON.stringify(selectedAttributes)
+      );
+      await cart.save();
+    }
+    const updatedCart =
+      cart ||
+      (await Cart.findOneAndUpdate(
+        { userId: req.user._id },
+        { $setOnInsert: { userId: req.user._id, items: [] } },
+        { new: true, upsert: true, setDefaultsOnInsert: true }
+      ));
     res.status(200).json({
       success: true,
-      items: await resolveCartItems(cart),
+      items: await resolveCartItems(updatedCart),
     });
   })
 );

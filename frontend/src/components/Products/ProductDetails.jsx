@@ -31,6 +31,8 @@ import {
 import { addTocart } from "../../redux/actions/cart";
 import { toast } from "react-toastify";
 import Ratings from "./Ratings";
+import VariantSelectionModal from "./VariantSelectionModal";
+import { getSelectedAttributesKey } from "../../utils/productAttributes";
 import axios from "axios";
 
 const ProductDetails = ({ data }) => {
@@ -45,6 +47,8 @@ const ProductDetails = ({ data }) => {
   const [select, setSelect] = useState(0);
   const [servicePackage, setServicePackage] = useState(1); // 1: Gói 1, 2: Gói 2
   const [selectedGift, setSelectedGift] = useState(0); // 0, 1, 2
+  const [variantModalOpen, setVariantModalOpen] = useState(false);
+  const [purchaseMode, setPurchaseMode] = useState("cart");
   const [shopData, setShopData] = useState(data?.shop || null);
   const [openAccordions, setOpenAccordions] = useState({
     overview: true,
@@ -124,33 +128,51 @@ const ProductDetails = ({ data }) => {
     dispatch(addToWishlist(data));
   };
 
-  const addToCartHandler = async (id) => {
-    const isItemExists = cart && cart.find((i) => i._id === id);
-
+  const saveToCart = async (selectedAttributes = {}, mode = purchaseMode) => {
+    const isItemExists = cart && cart.find(
+      (item) =>
+        String(item._id) === String(data._id) &&
+        getSelectedAttributesKey(item.selectedAttributes) ===
+          getSelectedAttributesKey(selectedAttributes)
+    );
     if (isItemExists) {
       toast.error("Sản phẩm đã có trong giỏ hàng!");
-    } else {
-      if (data.stock < 1) {
-        toast.error("Sản phẩm hiện đã hết hàng!");
-      } else {
-        const cartData = { ...data, qty: count };
-        if (await dispatch(addTocart(cartData))) {
-          toast.success("Thêm vào giỏ hàng thành công!");
-        }
-      }
+      return false;
     }
+    if (data.stock < 1) {
+      toast.error("Sản phẩm hiện đã hết hàng!");
+      return false;
+    }
+    const cartData = { ...data, qty: count, selectedAttributes };
+    if (await dispatch(addTocart(cartData))) {
+      if (mode === "buy") {
+        navigate("/checkout");
+      } else {
+        toast.success("Thêm vào giỏ hàng thành công!");
+      }
+      return true;
+    }
+    return false;
   };
 
-  const handleBuyNow = async () => {
+  const startPurchase = (mode) => {
     if (data.stock < 1) {
       toast.error("Sản phẩm hiện đã hết hàng!");
       return;
     }
-    const cartData = { ...data, qty: count };
-    if (await dispatch(addTocart(cartData))) {
-      navigate("/checkout");
+    setPurchaseMode(mode);
+    const hasVariants = (data.attributes || []).some(
+      (attribute) => attribute?.name && attribute.values?.length > 0
+    );
+    if (hasVariants) {
+      setVariantModalOpen(true);
+    } else {
+      saveToCart({}, mode);
     }
   };
+
+  const addToCartHandler = () => startPurchase("cart");
+  const handleBuyNow = () => startPurchase("buy");
 
   const incrementCount = () => {
     if (count < data.stock) {
@@ -944,7 +966,7 @@ const ProductDetails = ({ data }) => {
                 {/* Action Buttons */}
                 <div className="pt-2 space-y-2">
                   <button
-                    onClick={() => addToCartHandler(data._id)}
+                    onClick={addToCartHandler}
                     className="w-full py-3 bg-orange-50 hover:bg-orange-100 text-[#ee4d2d] border border-[#ee4d2d] font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
                   >
                     <AiOutlineShoppingCart size={20} />
@@ -1040,6 +1062,13 @@ const ProductDetails = ({ data }) => {
                   </div>
                 </div>
               )}
+              <VariantSelectionModal
+                open={variantModalOpen}
+                product={data}
+                actionLabel={purchaseMode === "buy" ? "Mua ngay" : "Thêm vào giỏ hàng"}
+                onClose={() => setVariantModalOpen(false)}
+                onConfirm={saveToCart}
+              />
             </div>
           </div>
         </div>

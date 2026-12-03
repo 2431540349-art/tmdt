@@ -309,7 +309,15 @@ const Checkout = () => {
                       <h4 className="text-xs font-medium text-gray-800 line-clamp-2 leading-snug">
                         {item.name}
                       </h4>
-                      <p className="text-[11px] text-gray-400 mt-1">Loại: Mặc định</p>
+                      {Object.keys(item.selectedAttributes || {}).length > 0 ? (
+                        <p className="text-[11px] text-gray-500 mt-1">
+                          {Object.entries(item.selectedAttributes)
+                            .map(([name, value]) => `${name}: ${value}`)
+                            .join(" • ")}
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-gray-400 mt-1">Loại: Mặc định</p>
+                      )}
                     </div>
                     <div className="flex items-center justify-between mt-2">
                       <span className="text-xs font-bold text-gray-900">

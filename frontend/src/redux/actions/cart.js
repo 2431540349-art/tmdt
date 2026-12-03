@@ -34,6 +34,7 @@ export const addTocart = (cartData) => async (dispatch) => {
         itemId,
         itemType,
         quantity: Number(cartData.qty) || 1,
+        selectedAttributes: cartData.selectedAttributes || {},
       },
       { withCredentials: true }
     );
@@ -52,8 +53,11 @@ export const removeFromCart = (cartData) => async (dispatch) => {
       : "Product";
 
   try {
+    const selectedAttributes = encodeURIComponent(
+      JSON.stringify(cartData.selectedAttributes || {})
+    );
     const { data } = await axios.delete(
-      `${server}/cart/items/${itemType}/${cartData._id}`,
+      `${server}/cart/items/${itemType}/${cartData._id}?selectedAttributes=${selectedAttributes}`,
       { withCredentials: true }
     );
     syncCart(dispatch, data.items);

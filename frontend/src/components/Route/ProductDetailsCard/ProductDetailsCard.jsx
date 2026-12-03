@@ -15,6 +15,8 @@ import { toast } from "react-toastify"
 import { addTocart } from "../../../redux/actions/cart"
 import { addToWishlist, removeFromWishlist } from '../../../redux/actions/wishlist';
 import axios from "axios";
+import VariantSelectionModal from "../../Products/VariantSelectionModal";
+import { getSelectedAttributesKey } from "../../../utils/productAttributes";
 
 
 const ProductDetailsCard = ({ setOpen, data }) => {
@@ -26,6 +28,7 @@ const ProductDetailsCard = ({ setOpen, data }) => {
     const [count, setCount] = useState(1)
     const [click, setClick] = useState(false)
     const [select, setSelect] = useState(false)
+    const [variantModalOpen, setVariantModalOpen] = useState(false)
 
     const getAvatarUrl = (avatar) => {
         if (!avatar) return "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
@@ -93,22 +96,40 @@ const ProductDetailsCard = ({ setOpen, data }) => {
     }
 
     // Add to cart
-    const addToCartHandler = async (id) => {
-        const isItemExists = cart && cart.find((i) => i._id === id);
-
+    const addToCartHandler = async (selectedAttributes = {}) => {
+        const isItemExists = cart && cart.find((item) =>
+            String(item._id) === String(data._id) &&
+            getSelectedAttributesKey(item.selectedAttributes) ===
+                getSelectedAttributesKey(selectedAttributes)
+        );
         if (isItemExists) {
-            toast.error("item already in cart!")
+            toast.error("Sản phẩm đã có trong giỏ hàng!");
+            return false;
         } else {
             if (data.stock < count) {
                 toast.error("Product stock limited!");
+                return false;
             } else {
-                const cartData = { ...data, qty: count };
+                const cartData = { ...data, qty: count, selectedAttributes };
                 if (await dispatch(addTocart(cartData))) {
                     toast.success("Item added to cart Successfully!")
+                    return true;
                 }
             }
         }
+        return false;
     }
+
+    const startAddToCart = () => {
+        const hasVariants = (data.attributes || []).some(
+            (attribute) => attribute?.name && attribute.values?.length > 0
+        );
+        if (hasVariants) {
+            setVariantModalOpen(true);
+        } else {
+            addToCartHandler({});
+        }
+    };
 
 
     useEffect(() => {
@@ -282,7 +303,7 @@ const ProductDetailsCard = ({ setOpen, data }) => {
 
                                         <div
                                             className={`${styles.button} mt-6 rounded-[4px] h-11 flex items-center`}
-                                            onClick={() => addToCartHandler(data._id)}
+                                            onClick={startAddToCart}
                                         >
                                             <span className="text-[#fff] flex items-center">
                                                 Add to cart <AiOutlineShoppingCart className="ml-1" />
@@ -304,6 +325,14 @@ const ProductDetailsCard = ({ setOpen, data }) => {
                 }
 
             </div>
+
+            <VariantSelectionModal
+                open={variantModalOpen}
+                product={data}
+                actionLabel="Thêm vào giỏ hàng"
+                onClose={() => setVariantModalOpen(false)}
+                onConfirm={addToCartHandler}
+            />
 
         </>
     )

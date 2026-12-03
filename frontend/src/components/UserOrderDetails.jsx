@@ -289,7 +289,11 @@ const UserOrderDetails = () => {
                           {item.name}
                         </Link>
                         <div className="text-xs text-gray-500">
-                          Phân loại hàng: {item.category || "Tiêu chuẩn"}
+                          {Object.keys(item.selectedAttributes || {}).length > 0
+                            ? Object.entries(item.selectedAttributes)
+                                .map(([name, value]) => `${name}: ${value}`)
+                                .join(" • ")
+                            : `Phân loại hàng: ${item.category || "Tiêu chuẩn"}`}
                         </div>
                         <div className="text-xs text-gray-600 font-semibold">
                           x{item.qty}

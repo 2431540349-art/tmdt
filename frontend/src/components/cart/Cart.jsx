@@ -22,6 +22,9 @@ const getImageUrl = (img) => {
   return `${backend_url}${img}`;
 };
 
+const getCartItemKey = (item) =>
+  item.cartItemId || `${item.type || item.itemType || "Product"}:${item._id || item.id}`;
+
 const Cart = ({ setOpenCart }) => {
   const { cart } = useSelector((state) => state.cart);
   const dispatch = useDispatch();
@@ -33,7 +36,7 @@ const Cart = ({ setOpenCart }) => {
   // Initialize selected IDs with all items when cart opens or updates
   useEffect(() => {
     if (cart && cart.length > 0) {
-      setSelectedIds(cart.map((item) => item._id || item.id));
+      setSelectedIds(cart.map(getCartItemKey));
     } else {
       setSelectedIds([]);
     }
@@ -50,21 +53,21 @@ const Cart = ({ setOpenCart }) => {
     if (selectedIds.length === cart.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(cart.map((item) => item._id || item.id));
+      setSelectedIds(cart.map(getCartItemKey));
     }
   };
 
   // Remove from cart
   const removeFromCartHandler = async (data) => {
     if (await dispatch(removeFromCart(data))) {
-      const itemId = data._id || data.id;
+      const itemId = getCartItemKey(data);
       setSelectedIds((prev) => prev.filter((id) => id !== itemId));
     }
   };
 
   // Filter selected items and calculate total
   const selectedCartItems = cart
-    ? cart.filter((item) => selectedIds.includes(item._id || item.id))
+    ? cart.filter((item) => selectedIds.includes(getCartItemKey(item)))
     : [];
 
   const totalPrice = selectedCartItems.reduce(
@@ -146,7 +149,7 @@ const Cart = ({ setOpenCart }) => {
             {/* Cart Items List */}
             <div className="flex-1 overflow-y-auto divide-y divide-gray-100 p-4 space-y-3">
               {cart.map((item, index) => {
-                const itemId = item._id || item.id;
+                const itemId = getCartItemKey(item);
                 const isSelected = selectedIds.includes(itemId);
                 return (
                   <CartSingle
@@ -265,6 +268,13 @@ const CartSingle = ({
         <h4 className="text-xs font-semibold text-gray-800 line-clamp-2 leading-tight hover:text-[#ee4d2d] transition-colors">
           {data.name}
         </h4>
+        {Object.keys(data.selectedAttributes || {}).length > 0 && (
+          <p className="mt-1 text-[10px] text-gray-500">
+            {Object.entries(data.selectedAttributes)
+              .map(([name, value]) => `${name}: ${value}`)
+              .join(" • ")}
+          </p>
+        )}
         <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
           <span className="text-xs font-normal text-[#ee4d2d]">
             {Number(totalPrice).toLocaleString("vi-VN")} ₫

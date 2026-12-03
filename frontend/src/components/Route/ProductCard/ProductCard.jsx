@@ -10,6 +10,7 @@ import {
 } from "../../../Assests/phosphorIcons";
 import { backend_url } from "../../../server";
 import ProductDetailsCard from "../ProductDetailsCard/ProductDetailsCard.jsx";
+import VariantSelectionModal from "../../Products/VariantSelectionModal";
 import { useDispatch, useSelector } from 'react-redux';
 import { addToWishlist, removeFromWishlist } from '../../../redux/actions/wishlist';
 import { addTocart } from '../../../redux/actions/cart';
@@ -20,6 +21,7 @@ import {
     getDiscountPercent,
     mergeEventWithProduct,
 } from "../../../utils/eventProduct";
+import { getSelectedAttributesKey } from "../../../utils/productAttributes";
 
 const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) => {
     const { wishlist } = useSelector((state) => state.wishlist);
@@ -29,6 +31,8 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
     );
     const [click, setClick] = useState(false);
     const [open, setOpen] = useState(false);
+    const [variantModalOpen, setVariantModalOpen] = useState(false);
+    const [purchaseMode, setPurchaseMode] = useState("cart");
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const eventOffers = [...shopEvents, ...allEvents];
@@ -70,35 +74,61 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
         dispatch(addToWishlist(data));
     };
 
-    const addToCartHandler = async (id) => {
-        const isItemExists = cart && cart.find((i) => i._id === id);
+    const saveToCart = async (selectedAttributes = {}, mode = purchaseMode) => {
+        const isItemExists = cart && cart.find((item) =>
+            String(item._id) === String(cardData._id) &&
+            getSelectedAttributesKey(item.selectedAttributes) ===
+                getSelectedAttributesKey(selectedAttributes)
+        );
 
         if (isItemExists) {
             toast.error("Sản phẩm đã có trong giỏ hàng!");
+            return false;
         } else {
             if (cardData.stock < 1) {
                 toast.error("Sản phẩm hiện đã hết hàng!");
+                return false;
             } else {
-                const cartData = { ...cardData, qty: 1 };
+                const cartData = { ...cardData, qty: 1, selectedAttributes };
                 if (await dispatch(addTocart(cartData))) {
-                    toast.success("Thêm vào giỏ hàng thành công!");
+                    if (mode === "buy") {
+                        toast.success("Chuyển đến trang thanh toán...");
+                        navigate("/checkout");
+                    } else {
+                        toast.success("Thêm vào giỏ hàng thành công!");
+                    }
+                    return true;
                 }
             }
         }
+        return false;
+    };
+
+    const hasVariants = (cardData.attributes || []).some(
+        (attribute) => attribute?.name && attribute.values?.length > 0
+    );
+
+    const startPurchase = (mode) => {
+        if (cardData.stock < 1) {
+            toast.error("Sản phẩm hiện đã hết hàng!");
+            return;
+        }
+        setPurchaseMode(mode);
+        if (hasVariants) {
+            setVariantModalOpen(true);
+        } else {
+            saveToCart({}, mode);
+        }
+    };
+
+    const addToCartHandler = () => {
+        startPurchase("cart");
     };
 
     const handleBuyNow = async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (cardData.stock < 1) {
-            toast.error("Sản phẩm hiện đã hết hàng!");
-            return;
-        }
-        const cartData = { ...cardData, qty: 1 };
-        if (await dispatch(addTocart(cartData))) {
-            toast.success("Chuyển đến trang thanh toán...");
-            navigate("/checkout");
-        }
+        startPurchase("buy");
     };
 
     const price = cardData.discountPrice || cardData.originalPrice;
@@ -141,7 +171,7 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
                         <AiOutlineEye size={18} className="cursor-pointer" onClick={() => setOpen(!open)} color="#333" title='Xem nhanh' />
                     </div>
                     <div className="w-8 h-8 bg-white/95 rounded-full flex items-center justify-center shadow-md">
-                        <AiOutlineShoppingCart size={18} className="cursor-pointer" onClick={() => addToCartHandler(cardData._id)} color="#ee4d2d" title='Thêm giỏ hàng' />
+                        <AiOutlineShoppingCart size={18} className="cursor-pointer" onClick={addToCartHandler} color="#ee4d2d" title='Thêm giỏ hàng' />
                     </div>
                 </div>
 
@@ -224,6 +254,13 @@ const ProductCard = ({ data, isEvent, isFlashSale, showProgress, showBuyNow }) =
                 </div>
 
                 {open ? <ProductDetailsCard setOpen={setOpen} data={cardData} /> : null}
+                <VariantSelectionModal
+                    open={variantModalOpen}
+                    product={cardData}
+                    actionLabel={purchaseMode === "buy" ? "Mua ngay" : "Thêm vào giỏ hàng"}
+                    onClose={() => setVariantModalOpen(false)}
+                    onConfirm={saveToCart}
+                />
             </div>
         </>
     );

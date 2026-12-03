@@ -153,7 +153,13 @@ const OrderDetails = () => {
                       <h5 className="font-bold text-sm text-gray-800 line-clamp-2 leading-tight">
                         {item.name}
                       </h5>
-                      <p className="text-xs text-gray-400 mt-1">Phân loại: Mặc định</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {Object.keys(item.selectedAttributes || {}).length > 0
+                          ? Object.entries(item.selectedAttributes)
+                              .map(([name, value]) => `${name}: ${value}`)
+                              .join(" • ")
+                          : "Phân loại: Mặc định"}
+                      </p>
                       <p className="text-xs text-gray-600 mt-0.5">Số lượng: <strong>x{item.qty}</strong></p>
                     </div>
                     <div className="text-right shrink-0">
